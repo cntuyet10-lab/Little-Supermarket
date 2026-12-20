@@ -25,7 +25,7 @@ export class HUD {
     el('pay').onclick=()=>this.checkout.start()
     this.refresh()
   }
-  get paused(){return this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
+  get paused(){return this.office?.open||this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
   unlockAudio(){
     if(!el('sound').checked||!window.AudioContext)return
     try{
@@ -37,7 +37,7 @@ export class HUD {
     this.unlockAudio()
     const ctx=this.audio
     if(!el('sound').checked||!ctx)return
-    const notes=kind==='paid'?[523,659,784,1047]:kind==='scan'?[1320]:[659,988]
+    const notes=kind==='combo'?[659,830,988,1319,1568]:kind==='paid'?[523,659,784,1047]:kind==='scan'?[1320]:[659,988]
     notes.forEach((hz,i)=>{
       const g=ctx.createGain(),o=ctx.createOscillator(),t=ctx.currentTime+i*.077
       o.frequency.value=hz
@@ -76,6 +76,7 @@ export class HUD {
   }
   open(mode) {
     this.onPause()
+    if(mode==='settings'&&el('sales').open)this.checkout.history()
     this.mode=mode
     this.panel.classList.toggle('drawer',mode!=='settings')
     el('pieces').hidden=mode==='settings'
@@ -86,6 +87,11 @@ export class HUD {
     this.panel.showModal()
   }
   refresh(changed=false) {
+    if(changed&&this.business){
+      this.business.discardExpired()
+      this.business.reprice()
+      this.sync()
+    }
     const cart=this.cart
     this.last=null
     this.prompt()
@@ -100,6 +106,7 @@ export class HUD {
     el('clear').hidden=!cart.count
     el('total').textContent=money(cart.total)
     this.view.render()
+    this.save?.()
     if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       el('count').animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:340})
     }

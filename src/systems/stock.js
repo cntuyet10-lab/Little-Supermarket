@@ -18,6 +18,15 @@ export class Stock {
   }
   positions(p) { return this.#displays.get(p).map(s=>s.center.clone()) }
   left(p) { return this.#remaining.get(p)??0 }
+  snapshot(guest){
+    return Object.fromEntries([...this.#remaining].map(([p,n])=>[p.id,n+(guest?.items.get(p)??0)]))
+  }
+  load(values){
+    for(const p of this.#remaining.keys()){
+      this.#remaining.set(p,values[p.id])
+      this.#sync(p)
+    }
+  }
   reserve(p) {
     if (!this.left(p)) throw RangeError('Stock exhausted')
     this.#remaining.set(p,this.left(p)-1)

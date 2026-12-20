@@ -47,7 +47,7 @@ export function choices(parent,title,names,onSelect,icon=()=>'',compact=false){
 }
 
 export class Welcome {
-  constructor(hud,player,clerk){
+  constructor(hud,player,clerk,slot,onStart){
     const dialog=this.dialog=el('welcome')
     const preview=player.model.clone()
     const actors=[new Appearance(player.model,player.materials),new Appearance(clerk)]
@@ -58,9 +58,11 @@ export class Welcome {
       portrait.apply(this.look)
       parent.style.setProperty('--hair',hex(dyes[this.look.dye]))
     }
+    const selectors={}
     const option=(key,...args)=>{
       const [title,names,...options]=args
       const select=choices(parent,title,names,i=>{this.look[key]=i;refresh()},...options)
+      selectors[key]=select
       select(this.look[key])
     }
     option('gender','性別',genders)
@@ -90,24 +92,63 @@ export class Welcome {
     el('turnLeft').onclick=()=>this.turn-=Math.PI/2
     el('turnRight').onclick=()=>this.turn+=Math.PI/2
     dialog.oncancel=e=>e.preventDefault()
+    const {saved,warning}=slot
+    const hasSave=!!saved||!!slot.raw
+    let playing=false
+    const selectLook=look=>{
+      this.look={...look}
+      for(const [key,select] of Object.entries(selectors))select(look[key])
+      refresh()
+    }
+    const summary=()=>{
+      selectLook(saved.look)
+      el('savedGame').hidden=false
+      el('looks').hidden=el('backSave').hidden=el('startGame').hidden=true
+      el('dressTitle').textContent='歡迎回來！'
+      const minutes=Math.floor(saved.clock.minutes)
+      const time=[Math.floor(minutes/60)%24,minutes%60].map(n=>String(n).padStart(2,'0')).join(':')
+      const count=Object.values(saved.cart).reduce((n,q)=>n+q,0)
+      el('savedSummary').textContent='第 '+(saved.book.reports.length+1)+' 天　'+time+'\n錢包 NT$'+saved.balance.toLocaleString('zh-TW')+'　購物車 '+count+' 件\n已完成 '+saved.sales.length+' 筆交易'
+    }
+    const edit=()=>{
+      el('savedGame').hidden=true
+      el('looks').hidden=el('startGame').hidden=false
+      el('backSave').hidden=playing||!saved
+      el('dressTitle').textContent='打造你的角色'
+      el('startGame').firstElementChild.textContent=playing?'繼續遊戲':'開始遊戲'
+    }
+    const enter=data=>{
+      actors.forEach(a=>a.apply(this.look))
+      dialog.close()
+      onStart(data,playing)
+      playing=true
+      hud.chime()
+    }
     el('changeLook').onclick=()=>{
       hud.panel.close()
       this.turn=Math.PI-.19
+      edit()
       this.show()
     }
+    el('saveWarning').hidden=!warning
+    el('saveWarning').textContent=warning??''
+    el('newGame').onclick=()=>{selectLook(defaultLook);edit()}
+    el('backSave').onclick=summary
+    el('continueGame').onclick=()=>enter(saved)
     el('startGame').onclick=()=>{
-      actors.forEach(a=>a.apply(this.look))
-      dialog.close()
-      hud.chime()
-      el('startGame').firstElementChild.textContent='繼續遊戲'
+      if(!playing&&hasSave)el('replaceSave').showModal()
+      else enter()
     }
+    el('keepSave').onclick=()=>el('replaceSave').close()
+    el('replaceGame').onclick=()=>{el('replaceSave').close();enter()}
+    if(saved)summary()
     this.show()
   }
   get open(){return this.dialog.open}
   show(){
     this.dialog.showModal()
     this.dialog.scrollTop=0
-    el('startGame').focus({preventScroll:true})
+    el(el('savedGame').hidden?'startGame':'continueGame').focus({preventScroll:true})
   }
   render(renderer,dt,now){
     const {width,height,left,bottom}=el('portrait').getBoundingClientRect()

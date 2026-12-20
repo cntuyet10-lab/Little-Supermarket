@@ -36,8 +36,13 @@ const catalog = [
   ['rice','白米','乾糧',115,6,'#36a38b','Rice','bag'],
   ['oil','葵花食用油','調味',129,5,'#dcac18','Oil','bottle']
 ]
+const prices=new Map()
+export function setPrice(p,value){
+  if(!Number.isSafeInteger(value)||value<=0||value>p.base*2)throw RangeError('Price')
+  prices.set(p.id,value)
+}
 export const products=Object.freeze(Object.fromEntries(catalog.map(
   ([id,name,category,price,stock,color,label,type='fruit'])=>
-    [id,Object.freeze({id,name,category,price,stock,color,label,type})]
+    [id,Object.freeze({id,name,category,base:price,cost:Math.ceil(price*.58),get price(){return prices.get(id)??price},stock,color,label,type})]
 )))
-export const money=price=>'NT$'+price.toLocaleString('zh-TW')
+export const money=price=>(price<0?'−':'')+'NT$'+Math.abs(price).toLocaleString('zh-TW')

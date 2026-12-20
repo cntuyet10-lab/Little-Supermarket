@@ -35,6 +35,24 @@ export class Checkout {
     this.cart=cart
     this.prefix=Date.now().toString(36).toUpperCase()
   }
+  get pendingGuest(){
+    const customer=this.#session?.customer
+    return customer!==this.cart?customer:null
+  }
+  restore(sales,deductions){
+    this.#sales=sales.slice()
+    this.#served=sales.filter(s=>s.role==='cashier').length
+    this.#deductions=deductions
+  }
+  // Staff and kiosks use the same scan, payment and receipt pipeline.
+  assist(customer,role,date){
+    if(this.active||!['staff','kiosk'].includes(role)||!this.start(2,customer))return false
+    while(!this.ready)this.scan()
+    this.#session.assist=role
+    const result=this.pay('digital',null,date)
+    if(!result.sale)this.cancel()
+    return !!result.sale
+  }
   get active(){return !!this.#session}
   get stats(){
     return this.#sales.reduce((stats,sale)=>{
@@ -92,7 +110,8 @@ export class Checkout {
       if(tender<totals.due)return {error:'現金不足，請補足金額'}
       if(tender>cart.balance)return {error:'交付金額超過錢包餘額'}
     }
-    const staffed=cart!==this.cart
+    const assist=this.#session.assist
+    const staffed=cart!==this.cart&&!assist
     if(staffed){
       if(method!=='cash'||tender!==tenderFor(totals.due)||!Number.isSafeInteger(returned)||returned<0){
         return {error:'請輸入整數找零金額。'}
@@ -107,8 +126,8 @@ export class Checkout {
     const paid=method==='cash'?tender:totals.due
     const sale=Object.freeze({
       store:'Little Supermarket',id:'LS-'+this.prefix+'-'+String(this.#sales.length+1).padStart(4,'0'),
-      guest:staffed?guestAt(this.served).name:null,reward:staffed?wage:0,
-      lane,role:staffed?'cashier':'shopper',...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
+      guest:staffed||assist?(cart.guest??guestAt(this.served)).name:null,reward:staffed?wage:0,
+      lane,role:assist??(staffed?'cashier':'shopper'),...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
       lines:Object.freeze(lines.map(({product,qty,subtotal})=>Object.freeze({
         id:product.id,name:product.name,unit:product.price,qty,subtotal
       })))
@@ -122,6 +141,7 @@ export class Checkout {
       this.#served++
     }
     this.#sales.push(sale)
+    this.onSale?.(sale)
     return {sale}
   }
 }

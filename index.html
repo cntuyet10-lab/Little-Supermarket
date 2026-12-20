@@ -47,10 +47,29 @@
       <section class="closet">
         <div class="awning" aria-hidden="true"></div>
         <h1 id="dressTitle">打造你的角色</h1>
+        <div id="savedGame" hidden>
+          <div id="savedSummary"></div>
+          <button id="continueGame" class="primary big">繼續遊戲</button>
+          <button id="newGame" class="big">開始新遊戲</button>
+        </div>
+        <div id="saveWarning" role="status" hidden></div>
         <div id="looks"></div>
+        <button id="backSave" hidden>返回存檔</button>
         <button id="startGame" class="primary big"><span>開始遊戲</span><svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg></button>
       </section>
     </div>
+  </dialog>
+  <dialog id="replaceSave">
+    <h1>確定開始新遊戲？</h1><p>進入賣場後將覆蓋原有進度，包括造型、金錢與營業紀錄。</p>
+    <button id="keepSave" class="primary big">保留舊存檔</button>
+    <button id="replaceGame" class="big">確認覆蓋並開始</button>
+  </dialog>
+  <dialog id="office" aria-label="店務中心">
+    <div class="title"><h1>店務中心</h1><button class="close" aria-label="關閉店務">×</button></div>
+    <div id="officeTop"></div>
+    <nav aria-label="店務功能"></nav>
+    <div id="officeContent"></div>
+    <div id="officeNote" role="status"></div>
   </dialog>
   <header>
     <div class="brand" aria-label="Little Supermarket">
@@ -69,6 +88,7 @@
   <nav id="tools" aria-label="遊戲工具">
     <button id="clock" aria-label="時間與天氣"><span id="skyIcon"></span><time></time><span id="skyName"></span></button>
     <button id="role" title="切換成收銀員 (R)"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>當收銀員</button>
+    <button id="manage" title="店務中心 (M)"><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M2 10l3-6h14l3 6Q20 14 17 10Q14 14 12 10Q9 14 7 10Q4 14 2 10ZM9 20v-5h6v5"/></svg>店務<span id="queueBadge"></span></button>
     <button id="learn" title="學習助理 (L)"><svg viewBox="0 0 24 24"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>學習助理</button>
   </nav>
   <dialog id="forecast" aria-labelledby="forecastTitle">
@@ -122,7 +142,7 @@
       <span id="summary"></span>
       <div id="reportRows"></div>
     </section>
-    <p class="note">練習不扣遊戲金額。紀錄只保留到本次遊戲結束。</p>
+    <p class="note">練習不扣遊戲金額。練習進度和對話不存檔。收銀紀錄會自動儲存。</p>
   </dialog>
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="title"><h1 id="panelTitle"></h1><b id="pieces"></b><button class="close" aria-label="關閉">×</button></div>
@@ -135,13 +155,14 @@
       <button class="primary big" id="pay">開始結帳</button>
     </section>
     <section id="options">
+      <div id="saveStatus" role="status"></div>
       <button id="changeLook" class="big">變更造型</button>
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
-      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 當收銀員，按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理。</p>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 當收銀員，按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
       <button class="primary big" id="resume">繼續購物</button>
-      <details id="sales"><summary>本次營業紀錄</summary><div id="history"></div></details>
+      <details id="sales"><summary>歷次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
     </section>
   </dialog>

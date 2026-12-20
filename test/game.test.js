@@ -1,3 +1,4 @@
+import {aisles} from '../src/world/traffic.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Vector3,Scene} from 'three'
@@ -220,4 +221,18 @@ test('GLB contains animated body parts and the camera remains indoors',async()=>
   const follow=new FollowCamera()
   for(let i=0;i<70;i++)follow.update(.016,new Vector3(0,0,10.1),[])
   assert.ok(follow.camera.position.z<10.65&&follow.camera.position.y>3)
+})
+test('all NPC picking routes connect entrance to product and register via free aisles',()=>{
+  const route=aisles(fixtures)
+  const entrance=new Vector3(0,0,9),counter=new Vector3(-6.5,0,-1)
+  for(const f of fixtures)for(const slot of f.slots){
+    const target=slot.center.clone().addScaledVector(slot.normal,.76).setY(0)
+    const path=route(entrance,target)
+    assert.ok(path.length&&path.at(-1).distanceTo(target)<.56,slot.product.id)
+    assert.ok(route(target,counter).at(-1).distanceTo(counter)<.26)
+    for(let i=1;i<path.length;i++){
+      assert.equal(path[i].distanceTo(path[i-1]),.5)
+      assert.ok(clearAt(path[i].x,path[i].z,fixtures))
+    }
+  }
 })

@@ -12,6 +12,7 @@ export class Interaction {
     const look=new Vector3(-Math.sin(yaw),0,-Math.cos(yaw))
     let best=Infinity, column=null
     for(const f of this.fixtures){
+      if(!f.node.visible)continue
       const local=f.node.worldToLocal(position.clone())
       const dx=Math.max(0,Math.abs(local.x)-f.width*.5)
       const dz=Math.max(0,Math.abs(local.z)-f.depth*.5)

@@ -2,7 +2,7 @@ import {fitFringe} from '../player/appearance.js'
 import {TorusGeometry,Mesh} from 'three'
 import {group,shadow,box,ball,paint} from './shapes.js'
 
-function wardrobe(head){
+export function wardrobe(head){
   const styles={}
   for(const key of ['cap','rabbit','glasses','bear','flower','panda']){
     const g=styles[key]=group(head)

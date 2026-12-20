@@ -14,7 +14,7 @@ import {Learning} from '../education/learning.js'
 import {GameClock} from '../systems/clock.js'
 import {Sky} from '../world/sky.js'
 import {Forecast} from '../ui/forecast.js'
-import {Welcome} from '../ui/welcome.js'
+import {session} from './session.js'
 import {HUD} from '../ui/hud.js'
 
 export async function start(canvas) {
@@ -77,17 +77,17 @@ export async function start(canvas) {
   hud.learning=new Learning(hud)
   const input=controls(canvas,camera,hud,interaction,pick)
   hud.forecast=new Forecast(hud,clock)
-  hud.menu=new Welcome(hud,player,register.shift.clerk)
+  const tick=session({hud,clock,scene,player,camera,trolley,register,fixtures})
   document.addEventListener('visibilitychange',()=>{last=performance.now()})
   renderer.setAnimationLoop(now=>{
     const elapsed=Math.max(0,(now-last)/1000)
     const dt=Math.max(.001,Math.min(elapsed,.09))
     last=now
     if(hud.menu.open)return hud.menu.render(renderer,dt,now)
-    if(hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
+    if(hud.office.open||hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
     time+=dt
     clock.advance(elapsed)
-    hud.forecast.update()
+    tick(elapsed,dt,time)
     sky.update(time,dt)
     if(hud.checkout.open){
       player.node.visible=trolley.node.visible=false

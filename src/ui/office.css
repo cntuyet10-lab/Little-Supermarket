@@ -1,0 +1,65 @@
+#savedSummary{margin:20px 0;padding:19px;border-radius:20px;background:#edf6dc;color:#276753;font-size:17px;white-space:pre-line;line-height:2;text-align:center}
+#continueGame{font-size:20px}
+#newGame,#replaceGame{background:#ffebbd;margin-top:15px}
+#backSave{display:block;margin:8px auto;color:#14756d}
+#saveStatus,#saveWarning{margin-top:12px;font-size:14px;color:#1e7962;line-height:1.55}
+#saveStatus.problem,#saveWarning{color:#b4412b}
+#tools #manage{background:#d9f6e7;color:#135f57}
+#queueBadge:empty{display:none}
+#queueBadge{background:#e95636;color:#fff;padding:1px 6px;border-radius:12px}
+#office{width:min(565px,96vw);max-height:92dvh;padding:20px;overflow:hidden}
+#office[open]{display:flex;flex-direction:column}
+#office .title{border:none;padding-bottom:6px}
+#officeTop{color:#10685b;font-size:15px;margin:3px 0 13px}
+#office nav{display:flex;background:#f6eacf;padding:4px;border-radius:16px;margin-bottom:5px;gap:4px}
+#office nav button{flex:1;border-radius:13px;padding:9px 2px;font-size:15px}
+#office nav button[aria-pressed=true]{background:#128578;color:white;box-shadow:0 2px #096657}
+#officeContent{overflow:auto;overscroll-behavior:contain;padding-right:4px;font-size:15px;min-height:0;scrollbar-width:thin}
+#officeContent h3{margin:15px 0 8px;font-size:17px}
+#officeContent p{margin:8px 0}
+#officeContent button,#office select{padding:9px 13px;border-radius:12px;background:#147f70;color:white;white-space:nowrap;border:none;font:inherit;font-size:14px;margin:4px 2px}
+#office select{background:#ffefca;color:#734015}
+#officeContent button:disabled{background:#e8e7db;color:#788178;filter:none;transform:none;cursor:default}
+#officeContent .officeRow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee2cb}
+#office .officeRow>div:first-of-type{flex:1}
+#officeContent small{display:block;font-size:13px;color:#61766c;line-height:1.55}
+#office progress{display:block;width:95%;height:10px;accent-color:#0f9076}
+#officeNote:not(:empty){background:#ffedbc;border-radius:10px;padding:8px 12px;margin-top:8px;font-size:14px}
+#office .supply{display:flex;justify-content:space-between;position:sticky;top:0;background:#fffdf5;padding:5px 0;z-index:1;gap:5px}
+#office .skuControls{display:grid;grid-template-columns:30px 52px 30px;text-align:center;align-items:center;font-size:13px}
+#office .skuControls button{padding:3px;margin:2px;font-size:16px;border-radius:9px}
+#office .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.kpis div{padding:10px;background:#e2f2e1;color:#17634c;border-radius:15px;font-size:13px}
+.kpis div:nth-child(2){background:#ffebbd;color:#97531f}
+.kpis div:last-child{background:#e4f3fd;color:#255c88}
+.kpis strong{display:block;font-size:clamp(15px,3.6vw,21px);overflow-wrap:anywhere}
+#office details{margin:12px 0;background:#f7f1e3;padding:12px 15px;border-radius:17px}
+#office details .officeRow{padding:4px 0}
+#office details .officeRow div{display:flex;justify-content:space-between}
+#office summary{cursor:pointer;font-size:16px}
+#office #officeContent .thumb{width:42px;height:48px}
+#office #officeContent .thumb+div{flex:1}
+#paySlip:not([hidden]){animation:earned .48s ease-out}
+@keyframes earned{from{transform:translateY(12px) scale(.93);opacity:.2}}
+@media(max-width:600px){
+  #office{padding:13px}
+  #office nav button,#officeContent button,#office select{font-size:13px;padding:7px 6px}
+  #officeContent .officeRow{gap:4px;font-size:13px}
+  #officeContent small{font-size:12px}
+  #officeTop{font-size:13px}
+  #tools{gap:4px;left:6px}
+  #tools button,#tools #clock{padding:7px;gap:3px;font-size:12px}
+  #tools svg{width:16px}
+  #queueBadge{padding:0 4px}
+  #office .officeRow .thumb{display:none}
+}
+@media(max-width:390px){#tools button:not(#clock) svg{display:none}#tools button,#tools #clock{padding:6px}}
+@media(max-height:500px){#tools #clock{padding-block:3px}#office .title{padding:0}#officeTop{margin-bottom:4px}}
+#history details{margin:10px auto;padding:9px;background:#f4efde;border-radius:12px}
+#history summary{cursor:pointer}
+#history small{display:block;padding-top:6px;color:#49776c}
+.breakChip{position:fixed;z-index:10;pointer-events:none;top:22%;left:50%;width:8px;height:12px;background:#f97d39;clip-path:polygon(0 0,100% 20%,35% 100%)}
+.breakChip:nth-child(odd){background:#3fbeb3}
+#office .thumb{display:grid;place-items:center;border-radius:12px;font-size:22px}
+#office .thumb canvas{width:30px;height:40px}
+#office button:focus-visible{outline:3px solid #ffbf44;outline-offset:2px}

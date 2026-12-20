@@ -102,15 +102,26 @@ export function packArt(p) {
     text(c,'LITTLE   ★   MARKET',128,306,16,p.type==='carton'?'#23525a':'#fff',180)
   })
 }
+const tags=new Map()
+export function updateTags(){
+  for(const [p,entry] of tags){
+    if(entry.price===p.price)continue
+    entry.draw(entry.tag.map.image.getContext('2d'))
+    entry.tag.map.needsUpdate=true
+    entry.price=p.price
+  }
+}
 export function label(g,p,x,y,z,w=.43) {
-  const tag=art('price'+p.id,320,112,c=>{
+  const draw=c=>{
     c.fillStyle='#fffef2'
     c.fillRect(0,0,320,112)
     c.fillStyle='#ffd24a'
     c.fillRect(0,0,320,13)
     text(c,p.name,79,61,37,'#40352e',136,'Fredoka',800)
     text(c,money(p.price),231,64,54,'#da3e24',139,'Nunito',900)
-  })
+  }
+  const tag=art('price'+p.id,320,112,draw)
+  tags.set(p,{tag,draw,price:p.price})
   box(g,0xe9c794,x,y,z,w+.022,w*.35+.017,.024)
   face(g,tag,x,y,z+.014,w,w*.35)
 }

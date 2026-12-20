@@ -32,6 +32,8 @@ export class Forecast {
     this.dialog.querySelector('.close').onclick=()=>this.dialog.close()
     el('applySky').onclick=()=>{
       clock.set(hour,mode)
+      hud.business.minute=Math.floor(clock.minutes)
+      hud.save()
       this.update()
       this.dialog.close()
     }

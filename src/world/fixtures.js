@@ -137,6 +137,9 @@ export function installFixtures(store) {
     till(checkout)
     for(const z of [8.95,-8.66]) plant(fixture(side*8.98,z,.8,.8,0,[],1.4),0,0,0,1.36)
   }
+  const outlet=fixture(9.49,.42,2,.91,-halfPi,[['jam'],['oil']],2.4,true)
+  outlet.userData.outlet=true
+  rack(outlet,[['jam'],['oil']],{wall:true})
   for(let i=-1;i<=1;i++){
     const data=[drinks,coldStock,freezer][i+1]
     rack(fixture(i*6.21,-10.49,6,.91,0,data,2.65,true),data,{cold:true,wall:true})
