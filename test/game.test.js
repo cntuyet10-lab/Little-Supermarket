@@ -1,0 +1,156 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Group,Vector3,Scene} from 'three'
+import {Cart} from '../src/systems/cart.js'
+import {products,money} from '../src/systems/products.js'
+import {Interaction} from '../src/systems/interaction.js'
+import {Physics} from '../src/core/physics.js'
+import {FollowCamera} from '../src/player/camera.js'
+import {readFile} from 'node:fs/promises'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+
+import {buildStore} from '../src/world/store.js'
+import {steer,clearAt} from '../src/player/trolley.js'
+import {Selection} from '../src/world/display.js'
+import {readFileSync} from 'node:fs'
+
+// Three builds real geometry and instance buffers. Only canvas text and paint are
+// stubbed for Node; the browser checks the final labels and the visual layout.
+function storeForTests(){
+  const gradient={addColorStop(){}}
+  const context=new Proxy({createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})})
+  globalThis.document={createElement:()=>({getContext:()=>context})}
+  try {
+    return buildStore(new Scene(),{obstacle(){}})
+  } finally {
+    delete globalThis.document
+  }
+}
+const fixtures=storeForTests()
+
+test('all 34 products have distinct IDs, categories, prices, models and reachable positions',()=>{
+  const cart=new Cart()
+  cart.stock.attach(fixtures)
+  const catalog=Object.values(products)
+  assert.equal(catalog.length,34)
+  assert.equal(new Set(catalog.map(p=>p.id)).size,catalog.length)
+  for(const id of 'milk bread eggs apple banana juice water cola chips chocolate noodles rice cheese plain ice berry oat coffee greens oil'.split(' ')) assert.ok(products[id],id)
+  const eligible=new Set()
+  const interaction=new Interaction(fixtures)
+  for(const f of fixtures) for(const slot of f.slots) {
+    assert.ok(slot.units.length>0)
+    const position=slot.center.clone().addScaledVector(slot.normal,.94).setY(0)
+    const yaw=Math.atan2(slot.normal.x,slot.normal.z)
+    interaction.update(position,yaw)
+    for(const selected of interaction.options) eligible.add(selected.product.id)
+  }
+  for(const p of catalog){
+    assert.ok(p.name&&p.category&&p.type&&Number.isInteger(p.price)&&p.price>0)
+    assert.ok(Number.isInteger(p.stock)&&p.stock>0)
+    assert.ok(cart.stock.positions(p).length&&eligible.has(p.id),p.id)
+  }
+})
+test('NT$ totals use integer dollars and insufficient funds do not change stock',()=>{
+  const cart=new Cart(80)
+  assert.equal(cart.checkout(),false)
+  assert.ok(cart.add(products.milk))
+  assert.ok(cart.add(products.bread))
+  assert.equal(money(cart.total),'NT$80')
+  assert.equal(cart.add(products.apple),false)
+  assert.equal(cart.stock.left(products.apple),products.apple.stock)
+  assert.equal(cart.count,2)
+  assert.ok(cart.checkout())
+  assert.equal(cart.balance,0)
+  assert.equal(cart.stock.left(products.milk),9)
+  assert.equal(cart.stock.left(products.bread),7)
+  assert.equal(cart.count,0)
+  assert.equal(cart.total,0)
+})
+test('sold-out stock blocks purchase at all positions and restored stock reappears',()=>{
+  const cart=new Cart()
+  cart.stock.attach(fixtures)
+  const p=products.milk
+  const slots=fixtures.flatMap(f=>f.slots.filter(s=>s.product===p))
+  assert.ok(slots.length>1)
+  for(let i=0;i<10;i++)assert.ok(cart.add(p))
+  assert.ok(slots.every(s=>s.units.every(u=>!u.visible)))
+  assert.equal(cart.stock.left(p),0)
+  assert.equal(cart.add(p),false)
+  assert.equal(cart.count,10)
+  assert.equal(cart.total,350)
+  assert.ok(cart.remove(p))
+  assert.ok(slots.every(s=>s.units.some(u=>u.visible)))
+  assert.equal(cart.stock.left(p),1)
+  assert.equal(cart.items.get(p),9)
+  assert.ok(cart.add(products.bread))
+  cart.clear()
+  assert.ok(slots.every(s=>s.units.every(u=>u.visible)))
+  assert.equal(cart.stock.left(p),10)
+  assert.equal(cart.stock.left(products.bread),8)
+  assert.equal(cart.remove(p),false)
+  assert.equal(cart.count,0)
+  assert.equal(cart.total,0)
+})
+test('approach, look, highlight, cycle and leave a real rotated shelf',()=>{
+  const interaction=new Interaction(fixtures)
+  const marker=new Selection(new Group())
+  const near=new Vector3(1.67,0,5.55)
+  interaction.update(near,Math.PI/2)
+  assert.equal(interaction.product,undefined)
+  interaction.update(near,-Math.PI/2)
+  assert.equal(interaction.product,products.cocoa)
+  marker.update(interaction.selected,1,false)
+  assert.ok(marker.group.visible)
+  assert.ok(marker.group.position.equals(interaction.selected.center))
+  interaction.cycle(1)
+  assert.equal(interaction.product,products.chips)
+  interaction.update(new Vector3(0,0,5.55),-Math.PI/2)
+  marker.update(interaction.selected,2,false)
+  assert.equal(marker.group.visible,false)
+  assert.equal(interaction.product,undefined)
+  interaction.update(new Vector3(4.65,0,.45),-Math.PI/2)
+  assert.ok(interaction.atTill)
+})
+test('trolley footprint remains clear near shelves, checkout, wall and plants',()=>{
+  for(const [x,z] of [[1.69,5.5],[-1.58,5],[4.65,.4],[0,10.11],[0,-9.39],[8.4,-4],[3.8,9.14],[-8,8.72]]){
+    let angle
+    for(let i=0;i<60;i++){
+      const spot=steer(new Vector3(x,0,z),i*.13,angle,fixtures,1/60)
+      assert.ok(spot&&clearAt(spot.x,spot.z,fixtures))
+      assert.ok(Math.hypot(x-spot.x,z-spot.z)<.9)
+      angle=spot.angle
+    }
+  }
+})
+test('no HTML interpolation in the HUD and distribution carries third-party licenses',()=>{
+  for(const path of ['src/ui/hud.js','src/ui/cart-view.js']){
+    const source=readFileSync(path,'utf8')
+    assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML|eval\(/)
+  }
+  const notices=readFileSync('THIRD_PARTY_NOTICES.txt','utf8')
+  for(const phrase of ['Three.js','Apache License','Fredoka Project','Nunito Project','SIL OPEN FONT LICENSE'])assert.ok(notices.includes(phrase),phrase)
+})
+test('Rapier stops at shelves, slides past corners and stops at the wall',async()=>{
+  const physics=await Physics.create()
+  physics.obstacle(3.04,4.91,1.46,6)
+  physics.obstacle(0,-11,20,.4)
+  physics.world.step()
+  for(let i=0;i<80;i++) physics.move(.09,0)
+  let p=physics.body.translation()
+  assert.ok(p.x>1.65&&p.x<1.73)
+  for(let i=0;i<80;i++) physics.move(.046,-.095)
+  p=physics.body.translation()
+  assert.ok(p.x>2.6&&p.z<1)
+  for(let i=0;i<150;i++) physics.move(0,-.1)
+  p=physics.body.translation()
+  assert.ok(p.z> -10.22&&p.z< -10.14)
+  physics.world.free()
+})
+test('GLB contains animated body parts and the camera remains indoors',async()=>{
+  const bytes=await readFile('public/shopper.glb')
+  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
+  for(const part of ['Head','Body','ArmL','ArmR','LegL','LegR'])assert.ok(scene.getObjectByName(part))
+  const follow=new FollowCamera()
+  for(let i=0;i<70;i++)follow.update(.016,new Vector3(0,0,10.1),[])
+  assert.ok(follow.camera.position.z<10.65&&follow.camera.position.y>3)
+})

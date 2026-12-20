@@ -1,0 +1,23 @@
+{
+  "name": "little-supermarket",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "offline": "node scripts/offline.mjs",
+    "model": "node scripts/build-shopper.mjs",
+    "preview": "vite preview",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.3",
+    "@fontsource/nunito": "^5.2.5",
+    "@fontsource/fredoka": "^5.2.5",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.2.2"
+  }
+}

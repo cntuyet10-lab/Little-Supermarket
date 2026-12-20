@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.glb binary
+Little-Supermarket.html -text linguist-generated=true

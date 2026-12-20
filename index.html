@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#247e71">
+  <link rel="icon" href="./basket.svg">
+  <title>Little Supermarket 小小超市</title>
+</head>
+<body>
+  <canvas id="game" aria-label="小小超市 3D 賣場"></canvas>
+  <header>
+    <div class="brand" aria-label="Little Supermarket">
+      <img src="./basket.svg" alt="">
+      <div><span>Little</span><strong>Supermarket</strong></div>
+    </div>
+    <div class="status">
+      <span class="balance pill" title="錢包餘額"><b class="coin">$</b><strong id="money">NT$2,000</strong></span>
+      <button id="cart" class="pill primary" aria-label="購物車" title="購物車 (C)">
+        <svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11.4l2.6-8H6"/><circle cx="9" cy="19.5" r="1"/><circle cx="18" cy="19.5" r="1"/></svg>
+        <span>購物車</span><b id="count">0</b><strong id="liveTotal" hidden></strong>
+      </button>
+      <button id="settings" class="pill" aria-label="設定" title="設定 (Esc)"><svg viewBox="0 0 24 24"><path d="m9.6 3 .6-1h3.6l.7 2.4 2.1 1.2 2.4-.5 2 3.2-1.7 2v2.9l1.7 2-2 3.5-2.5-.6-2.1 1.3-.6 2.4h-3.6l-.7-2.4-2.1-1.3-2.4.6-2-3.5 1.7-2v-2.7L3 8.4 5 5l2.4.6 2.1-1.2Z"/><circle cx="12" cy="12" r="3.3"/></svg></button>
+    </div>
+  </header>
+  <div id="loading" role="status">正在準備賣場…</div>
+  <div id="toast" role="status" hidden></div>
+  <div id="near" hidden>
+    <button id="prev" aria-label="上一項">‹</button>
+    <button id="pick"><span id="preview"></span><span class="product-info"><b id="action"></b><small id="remaining"></small></span><strong id="amount"></strong><span class="add"><kbd>E</kbd><span id="verb">加入購物車</span></span></button>
+    <button id="next" aria-label="下一項">›</button>
+  </div>
+  <footer id="help">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>移動</span>
+    <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>拖曳轉動視角</span>
+    <span><kbd>E</kbd>互動</span>
+    <span><kbd>C</kbd>購物車</span>
+  </footer>
+  <div id="stick"><b></b></div>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div class="title"><h1 id="panelTitle"></h1><b id="pieces"></b><button class="close" aria-label="關閉">×</button></div>
+    <section id="basket">
+      <div id="items"></div>
+      <div class="cart-actions"><span id="types"></span><button id="clear">清空購物車</button></div>
+      <div class="total">商品總額<strong aria-live="polite" id="total"></strong></div>
+      <p id="hint"></p>
+      <button class="primary big" id="continue">繼續購物</button>
+      <button class="primary big" id="pay">確認結帳</button>
+    </section>
+    <section id="options">
+      <label>音效<input type="checkbox" id="sound" checked></label>
+      <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
+      <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。</p>
+      <button class="primary big" id="resume">繼續購物</button>
+      <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
+    </section>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
