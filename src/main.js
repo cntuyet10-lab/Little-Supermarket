@@ -1,5 +1,6 @@
 import './ui/style.css'
 import './ui/checkout.css'
+import './ui/learning.css'
 import {start} from './core/engine.js'
 
 const loading=document.getElementById('loading')

@@ -10,6 +10,7 @@ import {Trolley} from '../player/trolley.js'
 import {Selection} from '../world/display.js'
 import {RegisterView} from '../world/register.js'
 import {CheckoutView} from '../ui/checkout-view.js'
+import {Learning} from '../education/learning.js'
 import {HUD} from '../ui/hud.js'
 
 export async function start(canvas) {
@@ -45,11 +46,13 @@ export async function start(canvas) {
   const player=await Player.create(scene,physics)
   await Promise.all([document.fonts.load('600 36px Fredoka'),document.fonts.load('900 36px Nunito')])
   const fixtures=buildStore(scene,physics)
-  register=new RegisterView(fixtures)
+  register=new RegisterView(fixtures,player.model)
   const interaction=new Interaction(fixtures),cart=new Cart()
   cart.stock.attach(fixtures)
   const marker=new Selection(scene)
   const trolley=new Trolley(scene,fixtures)
+  // Face the entrance aisle diagonally so the initial view shows the grip.
+  player.heading=trolley.angle=-.82
   const pick=()=>{
     if(interaction.atTill) return hud.checkout.start()
     const p=interaction.product
@@ -65,28 +68,29 @@ export async function start(canvas) {
   const opening=new Date().setHours(9,0,0,0)
   const gameDate=()=>new Date(opening+time*12000)
   hud.checkout=new CheckoutView(hud,register,gameDate)
+  hud.learning=new Learning(hud)
   const input=controls(canvas,camera,hud,interaction,pick)
   renderer.setAnimationLoop(now=>{
     const dt=Math.max(.001,Math.min((now-last)/1000,.09))
     last=now
-    if(hud.panel.open)return
+    if(hud.panel.open||hud.learning.open)return
     time+=dt
     if(hud.checkout.open){
       player.node.visible=trolley.node.visible=false
       marker.group.visible=false
       hud.checkout.update(dt)
+      if(register.staffed)register.shift.update(time,hud.checkout.scanning?Math.sin(hud.checkout.elapsed*4):0)
       renderer.render(scene,register.camera)
       return
     }
     player.node.visible=true
-    player.update(dt,input.keys,camera.yaw,time)
+    player.update(dt,input.keys,camera.yaw,time,trolley)
     const pos=player.node.position
     camera.update(dt,pos,fixtures)
-    const yaw=player.model.rotation.y
+    const yaw=player.heading??0
     interaction.update(pos,camera.aiming?camera.yaw:yaw,camera.pitch)
     player.revealSelection(dt,camera.camera,interaction.selected)
     marker.update(interaction.selected,time,interaction.product&&!cart.stock.left(interaction.product))
-    trolley.update(dt,pos,yaw)
     hud.prompt()
     renderer.render(scene,camera.camera)
   })

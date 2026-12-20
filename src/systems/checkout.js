@@ -39,12 +39,12 @@ export class Checkout {
     },{revenue:0,items:0,transactions:0})
   }
   get receipts(){return this.#sales.slice()}
-  start(lane) {
-    if(this.active || !this.cart.count || ![1,2].includes(lane)) return false
-    const lines=Array.from(this.cart.items,([product,qty])=>({
+  start(lane,customer=this.cart) {
+    if(this.active || !customer.count || ![1,2].includes(lane)) return false
+    const lines=Array.from(customer.items,([product,qty])=>({
       product,qty,scanned:0,subtotal:product.price*qty
     }))
-    this.#session={lane,lines,count:this.cart.count,scanned:0,total:0,offer:'none'}
+    this.#session={lane,customer,lines,count:customer.count,scanned:0,total:0,offer:'none'}
     return true
   }
   get lines(){return this.#session?.lines??[]}
@@ -68,13 +68,14 @@ export class Checkout {
     return true
   }
   cancel(){
+    const guest=this.#session?.customer
+    if(guest&&guest!==this.cart)guest.clear()
     this.#session=null
   }
   pay(method,tender,gameDate=new Date()) {
     if(!this.ready)return {error:'請先完成商品掃描'}
     if(!Object.hasOwn(methods,method))return {error:'請選擇付款方式'}
-    const {cart}=this
-    const {lane,lines,count}=this.#session
+    const {customer:cart,lane,lines,count}=this.#session
     const totals=this.totals
     if(cart.items.size!==lines.length||cart.total!==totals.original||
         lines.some(({product,qty})=>cart.items.get(product)!==qty)){
@@ -88,7 +89,7 @@ export class Checkout {
     const paid=method==='cash'?tender:totals.due
     const sale=Object.freeze({
       store:'Little Supermarket',id:'LS-'+this.prefix+'-'+String(this.#sales.length+1).padStart(4,'0'),
-      lane,...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
+      lane,role:cart===this.cart?'shopper':'cashier',...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
       lines:Object.freeze(lines.map(({product,qty,subtotal})=>Object.freeze({
         id:product.id,name:product.name,unit:product.price,qty,subtotal
       })))

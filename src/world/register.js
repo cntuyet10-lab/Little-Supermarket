@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {group,box,tube,face,flat,art,shadow} from './shapes.js'
 import {fruit,product} from './packaging.js'
+import {Shift} from './shift.js'
 import {money} from '../systems/products.js'
 
 const ink=0x233f45,light=0xeffdf1,silver=0x9ababe,accent=0xffb52d
@@ -99,7 +100,8 @@ function monitor(){
 
 // Runtime objects mount after batching. They live on the selected physical counter.
 export class RegisterView {
-  constructor(fixtures){
+  constructor(fixtures,model){
+    if(model)this.shift=new Shift(model)
     this.camera=new T.PerspectiveCamera(44,1,.05,48)
     this.displays=new Map()
     for(const {node} of fixtures){
@@ -115,7 +117,9 @@ export class RegisterView {
     this.item=group(this.moving)
     this.contact=shadow(this.moving,0,1.144,.082,.41,.39)
   }
-  begin(counter) {
+  begin(counter,cashier=false) {
+    this.staffed=cashier
+    if(cashier)counter.add(this.shift.root)
     this.counter=counter
     this.screen=this.displays.get(counter)
     this.screen.sign.visible=false
@@ -133,10 +137,10 @@ export class RegisterView {
     const width=narrow?w:Math.max(1,w-drawer.width-40)
     const height=narrow?h*.36:h
     const cam=this.camera
-    const fov=2*Math.atan(Math.max(1.36,1.83*height/width)/3.25*h/height)
+    const fov=2*Math.atan(Math.max(1.36,(this.staffed?2.29:1.83)*height/width)/3.25*h/height)
     cam.fov=T.MathUtils.radToDeg(fov)
     cam.aspect=w/h
-    const target=this.counter.localToWorld(new T.Vector3(0,1.27,.034))
+    const target=this.counter.localToWorld(new T.Vector3(0,this.staffed?1.14:1.27,.034))
     cam.position.copy(this.counter.localToWorld(new T.Vector3(-.61,3.45,2.37)))
     cam.lookAt(target)
     cam.setViewOffset(w,h,(w-width)/2,(h-height)/2,w,h)
@@ -169,6 +173,8 @@ export class RegisterView {
   }
   paid(amount){ this.screen.write('付款成功',money(amount)) }
   end(){
+    this.shift?.root.removeFromParent()
+    this.staffed=false
     this.moving.removeFromParent()
     this.item.clear()
     this.screen.sign.visible=true

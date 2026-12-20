@@ -1,9 +1,9 @@
-import * as T from 'three'
 import {box,tube,group,shadow,batch} from '../world/shapes.js'
 import {fruit,product} from '../world/packaging.js'
 
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const radius=.49
+export const axle=.755, handleZ=.362, handleY=.866
+const radius=.432
 export function clearAt(x,z,fixtures){
   if(Math.abs(x)>9.88-radius||Math.abs(z)>10.68-radius) return false
   if(Math.abs(Math.abs(x)-3.83)<.43+radius&&z>9.8-radius) return false
@@ -11,24 +11,30 @@ export function clearAt(x,z,fixtures){
     z>b.min.z-radius+.12&&z<b.max.z+radius-.12)
 }
 
-// Sample a collision-free arc around the player. In tight spaces steer to the
-// side of the avatar instead of forcing the camera or player through a shelf.
+// Feet, handle and basket share one heading. Sweep the turn first, then
+// limit translation so a blocked basket never swings round to the player's side.
+function pose(pos,angle){
+  return {x:pos.x-Math.sin(angle)*axle,z:pos.z-Math.cos(angle)*axle,angle}
+}
 export function steer(position,yaw,previous,fixtures,dt){
-  const desired=yaw-.86
-  const start=previous??desired
-  const step=wrap(desired-start)*(1-Math.exp(-9*dt))
-  let best=null
-  for(const length of [.86,.73]){
-    for(let i=0;i<48;i++){
-      const angle=start+step+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/24
-      const x=position.x-Math.sin(angle)*length,z=position.z-Math.cos(angle)*length
-      if(!clearAt(x,z,fixtures)) continue
-      const cost=Math.abs(wrap(angle-start-step))+.26*Math.abs(wrap(angle-desired))+(.86-length)*2
-      if(!best||cost<best.cost)best={x,z,angle,cost}
-      if(cost<.06)return best
+  let current=pose(position,previous??yaw)
+  if(!clearAt(current.x,current.z,fixtures)){
+    // Recover a valid stance after a spawn or a physics correction.
+    for(let i=1;i<=96;i++){
+      const p=pose(position,yaw+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/48)
+      if(clearAt(p.x,p.z,fixtures))return p
     }
+    return null
   }
-  return best
+  const start=current.angle
+  const delta=wrap(yaw-start)*(1-Math.exp(-17*dt))
+  const steps=Math.ceil(Math.abs(delta)/.05)
+  for(let i=1;i<=steps;i++){
+    const p=pose(position,start+delta*i/steps)
+    if(!clearAt(p.x,p.z,fixtures))break
+    current=p
+  }
+  return current
 }
 
 export class Trolley {
@@ -46,7 +52,7 @@ export class Trolley {
         box(g,rim,x,.48,z,.046,.52,.045)
       }
       box(g,metal,s*.21,.212,0,.042,.046,.56)
-      box(g,metal,s*.22,.785,.321,.036,.289,.043).rotation.x=.31
+      box(g,metal,s*.22,.758,.321,.036,.251,.043).rotation.x=.31
       box(g,rim,s*.24,.713,0,.052,.064,.64,.017)
       box(g,rim,0,.713,s*.294,.5,.064,.054,.017)
       for(let i=-3;i<=3;i++){
@@ -57,7 +63,7 @@ export class Trolley {
       box(g,rim,0,.478,s*.292,.48,.097,.033)
     }
     box(g,0x0e887f,0,.41,0,.508,.066,.619,.023)
-    box(g,0xff694b,0,.922,.362,.558,.073,.07,.03)
+    box(g,0xff694b,0,handleY,handleZ,.558,.073,.07,.03)
     batch(g)
     this.contents=group(this.node)
   }
@@ -76,12 +82,22 @@ export class Trolley {
       }
     }
   }
-  update(dt,pos,yaw){
-    const spot=steer(pos,yaw,this.angle,this.fixtures,dt)
-    this.node.visible=!!spot
-    if(!spot)return
+  drive(pos,yaw,dx,dz,dt){
+    const spot=steer(pos,yaw,this.angle??0,this.fixtures,dt)
+    if(!spot)return {dx:0,dz:0}
     this.angle=spot.angle
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.025))
+    let {x,z}=spot
+    for(let i=0;i<steps;i++){
+      if(clearAt(x+dx/steps,z,this.fixtures))x+=dx/steps
+      if(clearAt(x,z+dz/steps,this.fixtures))z+=dz/steps
+    }
+    return {dx:x-spot.x,dz:z-spot.z}
+  }
+  update(pos){
+    const spot=pose(pos,this.angle??0)
+    this.node.visible=true
     this.node.position.set(spot.x,0,spot.z)
-    this.node.rotation.y+=wrap(yaw-this.node.rotation.y)*(1-Math.exp(-dt*10))
+    this.node.rotation.y=spot.angle
   }
 }

@@ -11,24 +11,27 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 import {RegisterView} from '../src/world/register.js'
 import {buildStore} from '../src/world/store.js'
-import {steer,clearAt} from '../src/player/trolley.js'
+import {Player} from '../src/player/player.js'
+import {Trolley,steer,clearAt,handleY,handleZ} from '../src/player/trolley.js'
 import {Selection} from '../src/world/display.js'
 import {readFileSync} from 'node:fs'
 
 // Three builds real geometry and instance buffers. Only canvas text and paint are
 // stubbed for Node; the browser checks the final labels and the visual layout.
-function storeForTests(){
+function withCanvas(fn){
   const gradient={addColorStop(){}}
   const context=new Proxy({createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})})
   globalThis.document={createElement:()=>({getContext:()=>context})}
   try {
-    const fixtures=buildStore(new Scene(),{obstacle(){}})
-    return {fixtures,register:new RegisterView(fixtures)}
+    return fn()
   } finally {
     delete globalThis.document
   }
 }
-const {fixtures,register}=storeForTests()
+const {fixtures,register}=withCanvas(()=>{
+  const fixtures=buildStore(new Scene(),{obstacle(){}})
+  return {fixtures,register:new RegisterView(fixtures)}
+})
 
 test('all product models cross the beam and land at the bag on either register',()=>{
   for(const {node} of fixtures.filter(f=>f.node.userData.checkout)){
@@ -158,8 +161,36 @@ test('trolley footprint remains clear near shelves, checkout, wall and plants',(
     }
   }
 })
+test('GLB hand centres stay on the animated handle through turns, shelf stops and reversing',async()=>{
+  const bytes=await readFile('public/shopper.glb')
+  const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
+  const scene=new Scene()
+  const physics=await Physics.create()
+  const player=withCanvas(()=>new Player(scene,gltf.scene,physics))
+  const trolley=withCanvas(()=>new Trolley(scene,fixtures))
+  for(const f of fixtures){
+    const {x,z}=f.node.position
+    const rotated=Math.abs(Math.sin(f.node.rotation.y))>.5
+    physics.obstacle(x,z,rotated?f.depth:f.width,rotated?f.width:f.depth)
+  }
+  physics.world.step()
+  trolley.angle=player.heading=-.82
+  for(const [code,frames] of [['KeyA',55],['KeyD',70],['KeyW',82],['KeyA',95],['KeyD',140],['KeyS',60]]){
+    for(let frame=0;frame<frames;frame++){
+      player.update(1/60,new Set([code]),0,frame/60,trolley)
+      const {x,z}=trolley.node.position
+      assert.ok(clearAt(x,z,fixtures),code+' '+frame+' '+x+','+z)
+      for(const [side,arm] of [[-1,'ArmL'],[1,'ArmR']]){
+        const grip=trolley.node.localToWorld(new Vector3(side*.205,handleY,handleZ))
+        const hand=player.parts[arm].localToWorld(new Vector3(0,-.355,-.011))
+        assert.ok(hand.distanceTo(grip)<.001)
+      }
+    }
+  }
+  physics.world.free()
+})
 test('no HTML interpolation in the HUD and distribution carries third-party licenses',()=>{
-  for(const path of ['src/ui/hud.js','src/ui/cart-view.js','src/ui/checkout-view.js']){
+  for(const path of ['src/ui/hud.js','src/ui/cart-view.js','src/ui/checkout-view.js','src/education/learning.js']){
     const source=readFileSync(path,'utf8')
     assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML|eval\(/)
   }

@@ -1,0 +1,31 @@
+#learning{width:min(385px,94vw);padding:20px;overflow:auto;scrollbar-width:thin}
+#learning .title{padding-bottom:12px}
+#learning h1{font-size:20px}
+#aiMode{display:block;color:#655132;font-size:12px;margin-top:4px}
+#learning nav,#answerForm,#ask{display:flex;gap:6px}
+#learning nav{background:#e6f2e9;border-radius:14px;padding:4px;margin:14px 0}
+#learning nav button,#ask button,#check,#nextTask{font-size:14px;flex:1;border-radius:11px;padding:9px 4px}
+#learning nav button[aria-pressed=true],#check{background:var(--teal);color:white}
+#learning input,#learning select{background:white;border-radius:12px;border:2px solid #e0e8dc;font:inherit;color:inherit;padding:9px;min-width:0;user-select:text}
+#learning select{width:100%;font-size:15px}
+#learning input{width:52%;font-size:16px}
+#difficulty{display:block;font-size:13px;color:#167568;margin-top:12px}
+#question{font-size:16px;color:#284b40;line-height:1.65;margin:6px 0 12px;max-height:21dvh;overflow:auto}
+#nextTask{background:#d8f3e5;color:#10685c}
+#verdict,#guide{font-size:14px;line-height:1.6;margin-top:10px}
+#guide:not(:empty){padding:10px 13px;background:#edf5e9;border-radius:13px}
+#ask{margin:14px 0 0;padding:0;border:0;flex-wrap:wrap;min-width:0}
+#ask button{background:#ffedbd;color:#774c16;flex-basis:44%}
+#ask:disabled{opacity:.5}
+#mastery{display:block;margin:8px 0;width:100%;accent-color:var(--teal)}
+#summary{font-size:14px;color:#1a745d}
+#reportRows>div{display:grid;grid-template-columns:1fr auto;gap:3px;padding:10px 0;border-bottom:1px dashed #dbdfc8}
+#reportRows span,#reportRows small,#messages small{color:#55776a;font-size:13px}
+#reportRows span{grid-column:1/-1}
+#messages{max-height:56dvh;overflow:auto;scrollbar-width:thin}
+#messages:empty::before{content:'按練習題下方的按鈕提問，這裡會保留本局最近的對話。'}
+#messages>div{margin:8px 0;padding:10px;border-radius:15px;background:#e5f5e9;font-size:14px;line-height:1.6}
+#messages small{display:block}
+#learning .note{font-size:12px;margin:12px 0 0}
+#learning button:focus-visible{outline:3px solid #ffb737}
+@media(max-width:370px){#learning{padding:12px}#learning input{width:43%}}

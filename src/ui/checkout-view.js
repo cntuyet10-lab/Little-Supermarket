@@ -1,3 +1,4 @@
+import {guestOrder,tenderFor,checkChange} from '../systems/cashier.js'
 import {money} from '../systems/products.js'
 import {Checkout,methods,offers} from '../systems/checkout.js'
 import {thumbnail} from './cart-view.js'
@@ -41,18 +42,38 @@ export class CheckoutView {
     el('cash').oninput=()=>{this.error();this.hint()}
     el('exact').onclick=()=>this.cash(this.pos.totals.due)
     el('hundred').onclick=()=>this.cash((this.amount()||0)+100)
-    el('settle').onclick=()=>this.settle()
+    this.guestIndex=0
+    el('role').onclick=()=>this.serve()
+    el('nextGuest').onclick=()=>{this.close();this.serve()}
+    el('settle').onclick=()=>this.awaitingScan?this.scanNext():this.settle()
     el('cancelSale').onclick=el('endSale').onclick=()=>this.close()
     this.dialog.oncancel=e=>{e.preventDefault();this.close()}
     el('sales').ontoggle=()=>this.history()
   }
   get open(){return this.dialog.open}
-  start(){
+  serve(){
+    if(this.hud.paused)return
+    const counter=this.hud.interaction.counter??this.register.displays.keys().next().value
+    const guest=guestOrder(this.hud.cart.stock,this.guestIndex)
+    if(!guest)return this.hud.toast('貨架已空，暫無顧客')
+    this.start(counter,guest)
+  }
+  start(counter=this.hud.interaction.counter,guest=null){
     const {hud,pos}=this
-    const counter=hud.interaction.counter
     if(this.open||!counter)return
     const lane=counter.userData.checkout
-    if(!pos.start(lane))return hud.toast('購物車是空的，請先挑選商品')
+    if(!pos.start(lane,guest??hud.cart)){
+      guest?.clear()
+      return hud.toast('購物車是空的，請先挑選商品')
+    }
+    this.cashier=!!guest
+    this.awaitingScan=this.scanning=false
+    el('posTitle').textContent=guest?'我是收銀員':'自助結帳'
+    el('cancelSale').textContent=guest?'回去購物':'取消結帳'
+    el('endSale').textContent=guest?'關閉收據，回去購物':'關閉收據，繼續購物'
+    el('nextGuest').hidden=!guest
+    el('cashierPay').hidden=true
+    el('change').value=''
     hud.onPause()
     if(hud.panel.open)hud.panel.close()
     hud.unlockAudio()
@@ -78,7 +99,7 @@ export class CheckoutView {
     })
     this.error()
     this.dialog.showModal()
-    this.register.begin(counter)
+    this.register.begin(counter,this.cashier)
     this.renderScan()
     this.beginUnit()
   }
@@ -87,7 +108,14 @@ export class CheckoutView {
     this.beeped=false
     const p=this.pos.next
     this.register.load(p)
-    el('scanLabel').textContent='正在掃描'
+    this.awaitingScan=this.cashier
+    this.scanning=!this.cashier
+    if(this.cashier){
+      el('scanStage').textContent='等待掃描'
+      el('settle').disabled=false
+      el('settle').textContent='E　掃描'+p.name
+    }
+    el('scanLabel').textContent=this.cashier?'下一件商品':'正在掃描'
     el('scannedName').textContent=p.name
     el('scannedPrice').textContent=money(p.price)
     el('scannedImage').replaceChildren(thumbnail(p))
@@ -95,9 +123,17 @@ export class CheckoutView {
     row.scrollIntoView({block:'nearest'})
     row.classList.add('reading')
   }
+  scanNext(){
+    if(!this.open||!this.awaitingScan)return
+    this.awaitingScan=false
+    this.scanning=true
+    el('scanStage').textContent=el('scanLabel').textContent='正在掃描'
+    el('settle').disabled=true
+    el('settle').textContent='掃描中…'
+  }
   update(dt){
     const {pos,register}=this
-    if(!pos.active||!el('tender').hidden)return
+    if(!pos.active||!this.scanning)return
     this.elapsed+=dt
     const duration=pos.count>12?.34:pos.count>5?.56:.92
     const progress=Math.min(this.elapsed/duration,1)
@@ -113,13 +149,25 @@ export class CheckoutView {
     if(progress<1)return
     this.rows.forEach(({row})=>row.classList.remove('reading'))
     if(!pos.ready)return this.beginUnit()
-    el('saleDiscount').hidden=el('tender').hidden=false
+    this.scanning=false
     el('scanStage').textContent='掃描完成'
     el('scanLabel').textContent='已完成掃描'
     el('scannedName').textContent=pos.lines.length+' 種商品 · '+pos.count+' 件'
     el('scannedImage').replaceChildren(node('span','✓','bagged'))
     el('settle').disabled=false
     el('saleLines').scrollTop=0
+    if(this.cashier){
+      const due=pos.totals.due
+      this.received=tenderFor(due)
+      el('received').textContent='顧客付了 '+money(this.received)+'，請算出找零。'
+      el('scannedPrice').textContent=money(due)
+      register.finish(due)
+      el('cashierPay').hidden=false
+      el('settle').textContent='交付找零並結帳'
+      el('change').focus()
+      return
+    }
+    el('saleDiscount').hidden=el('tender').hidden=false
     choose(this.discounts,'offer','none')
     this.payment('cash')
   }
@@ -197,9 +245,18 @@ export class CheckoutView {
   }
   settle(){
     if(el('settle').disabled||!this.pos.ready)return
-    const result=this.pos.pay(this.method,this.amount(),this.getGameDate())
+    if(this.cashier){
+      const value=el('change').value.trim()
+      if(!/^\d+$/.test(value))return this.error('請輸入整數找零金額。')
+      const correct=checkChange(this.pos.totals.due,this.received,Number(value))
+      this.hud.learning?.recordChange(this.pos.totals.due,this.received,correct)
+      if(!correct)return this.error('再算一次，從顧客交付的現金減去應付金額。')
+    }
+    const result=this.cashier?this.pos.pay('cash',this.received,this.getGameDate())
+      :this.pos.pay(this.method,this.amount(),this.getGameDate())
     if(result.error)return this.error(result.error)
     el('settle').disabled=true
+    if(this.cashier)this.guestIndex++
     this.register.paid(result.sale.due)
     this.hud.refresh(true)
     this.hud.chime('paid')
@@ -233,7 +290,7 @@ export class CheckoutView {
   history(){
     const {transactions,revenue,items}=this.pos.stats
     el('history').replaceChildren(pair('共 '+transactions+' 筆 · '+items+' 件',money(revenue)),
-      ...this.pos.receipts.reverse().map(s=>pair(s.time+'　'+methods[s.method]+' · '+s.count+' 件',money(s.due))))
+      ...this.pos.receipts.reverse().map(s=>pair(s.time+(s.role==='cashier'?' 收銀 · ':'　')+methods[s.method]+' · '+s.count+' 件',money(s.due))))
   }
   close(){
     const cancelled=this.pos.active
@@ -241,6 +298,7 @@ export class CheckoutView {
     this.dialog.close()
     this.dialog.setAttribute('aria-labelledby','posTitle')
     this.register.end()
-    if(cancelled)this.hud.toast('已取消結帳，商品仍在購物車內')
+    this.awaitingScan=this.scanning=false
+    if(cancelled)this.hud.toast(this.cashier?'已返回購物，顧客商品已退回貨架':'已取消結帳，商品仍在購物車內')
   }
 }

@@ -151,3 +151,14 @@ summary{cursor:pointer}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(pointer:coarse) and (max-width:375px){#near{transform-origin:bottom right}}
+#tools{position:fixed;top:104px;left:27px;display:flex;gap:8px;flex-direction:column}
+#tools button{display:flex;gap:6px;align-items:center;padding:10px 14px;border-radius:23px;background:#fffdf4;box-shadow:var(--shadow);font-size:14px;color:#126958}
+#tools svg{width:19px;height:19px}
+#tools #learn{background:#ffe295;color:#714016}
+body:has(#pos[open]) #tools{display:none}
+#cashierPay{padding:10px 0 14px}
+#change{width:100%;margin-top:8px}
+#nextGuest{margin-bottom:10px}
+#receipt #nextGuest:not([hidden])+#endSale{background:#d6f3eb;color:#176655;box-shadow:none}
+@media(max-width:800px),(max-height:540px){#tools{top:73px;left:14px;flex-direction:row}#tools button{padding:7px 10px;font-size:13px}}
+@media(max-width:560px){#tools{top:60px}}

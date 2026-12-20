@@ -4,7 +4,7 @@ export class FollowCamera {
   constructor() {
     this.camera=new T.PerspectiveCamera(51,1,.055,75)
     this.yaw=this.targetYaw=0
-    this.pitch=this.targetPitch=.208
+    this.pitch=this.targetPitch=.295
     this.focus=new T.Vector3(0,1.62,5.55)
     this.sensitivity=1
   }
@@ -44,6 +44,17 @@ export class FollowCamera {
     eye.y=Math.min(4.86,1.62+4.48*Math.sin(this.pitch)+1.63*close)
     const aim=this.focus.clone().addScaledVector(dir,-.56*close)
     aim.y-=.74*close
+    // An over-the-shoulder sight line keeps the basket visible while pushing.
+    const side=new T.Vector3(Math.cos(this.yaw),0,-Math.sin(this.yaw))
+    const shoulder=new T.Ray(eye,side)
+    let offset=.95*(1-close)
+    for(const f of fixtures){
+      if(shoulder.intersectBox(f.bounds,hit))offset=Math.min(offset,Math.max(0,hit.distanceTo(eye)-.12))
+    }
+    eye.addScaledVector(side,offset)
+    eye.x=T.MathUtils.clamp(eye.x,-9.63,9.63)
+    eye.z=T.MathUtils.clamp(eye.z,-10.55,10.55)
+    aim.y-=.39*(1-close)
     this.camera.lookAt(aim)
     // In the overhead view, clip suspended signs above the shopper's head.
     this.camera.near=Math.max(1.15,(eye.y-2.12)*close)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {axle,handleY,handleZ} from './trolley.js'
 import {group,shadow} from '../world/shapes.js'
 
 export class Player {
@@ -62,28 +63,41 @@ export class Player {
       }
     }
   }
-  update(dt,keys,yaw,time) {
+  grip(){
+    const {Body,ArmL,ArmR}=this.parts
+    for(const [arm,side] of [[ArmL,-1],[ArmR,1]]){
+      // Transform the grip into the animated torso frame, including walking bob.
+      const goal=new T.Vector3(side*.205,handleY,handleZ-axle)
+        .sub(Body.position).applyQuaternion(Body.quaternion.clone().invert()).sub(arm.position)
+      arm.scale.y=Math.sqrt(goal.lengthSq()-.011**2)/.355
+      const palm=new T.Vector3(0,-.355*arm.scale.y,-.011)
+      arm.quaternion.setFromUnitVectors(palm.normalize(),goal.normalize())
+    }
+  }
+  update(dt,keys,yaw,time,trolley) {
     const input=new T.Vector3(Number(keys.has('KeyD'))-Number(keys.has('KeyA')),0,Number(keys.has('KeyS'))-Number(keys.has('KeyW')))
     input.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(3.72)
     this.speed.lerp(input,1-Math.exp(-18*dt))
-    const p=this.physics.move(this.speed.x*dt,this.speed.z*dt)
+    if(input.lengthSq())this.heading=Math.atan2(-input.x,-input.z)
+    const move=trolley.drive(this.node.position,this.heading??0,this.speed.x*dt,this.speed.z*dt,dt)
+    const p=this.physics.move(move.dx,move.dz)
+    this.model.rotation.y=trolley.angle??0
     const pos=this.node.position
     const distance=Math.hypot(pos.x-p.x,pos.z-p.z)
     pos.set(p.x,0,p.z)
     const stride=Math.min(1,distance/Math.max(.0001,dt*3.5))
-    if (input.lengthSq()) {
-      const delta=Math.atan2(-input.x,-input.z)-this.model.rotation.y
-      this.model.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-17*dt))
-    }
     this.phase+=distance*4.1
     const wave=Math.sin(this.phase)*stride, b=this.parts
     b.LegL.rotation.x=wave*.66
     b.LegR.rotation.x=-wave*.66
-    b.ArmL.rotation.x=-wave*.56
-    b.ArmR.rotation.x=wave*.56+Math.sin(this.reach*Math.PI)*1.3
-    this.reach=Math.max(0,this.reach-dt*3)
     b.Body.position.y=Math.abs(wave)*.065+Math.sin(time*3)*.006
     b.Body.rotation.z=wave*.026
     b.Head.rotation.y=Math.sin(time*1.48)*.047
+    this.grip()
+    if(this.reach>0){
+      b.ArmR.rotation.x+=Math.sin(this.reach*Math.PI)*.48
+      this.reach=Math.max(0,this.reach-dt*3)
+    }
+    trolley.update(pos)
   }
 }
