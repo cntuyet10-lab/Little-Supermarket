@@ -1,3 +1,4 @@
+import {fitFringe} from '../player/appearance.js'
 import {TorusGeometry,Mesh} from 'three'
 import {group,shadow,box,ball,paint} from './shapes.js'
 
@@ -67,6 +68,7 @@ export class Shift {
     this.head=this.customer.getObjectByName('Head')
     this.head.rotation.x=.32
     this.cap=this.head.children.find(child=>child.children.length>10)
+    fitFringe(this.head,true)
     this.styles=wardrobe(this.head)
     this.clerk=actor(1.06,1.06,.84,false)
     const body=this.clerk.getObjectByName('Body')
@@ -76,6 +78,7 @@ export class Shift {
   dress(guest){
     for(const {color,part} of this.fabrics)color.setHex(guest[part])
     if(this.cap)this.cap.visible=!['glasses','flower'].includes(guest.look)
+    fitFringe(this.head,this.cap?.visible)
     for(const [key,group] of Object.entries(this.styles))group.visible=key===guest.look
     this.arrival=null
   }

@@ -3,7 +3,7 @@ import {box,group,ball,tube,art,face,flat,batch} from './shapes.js'
 import {installFixtures} from './fixtures.js'
 import {plant} from './packaging.js'
 
-function room(g) {
+function room(g,sky) {
   const tile=art('floor',512,512,c=>{
     for(let i=0;i<2;i++)for(let j=0;j<2;j++){
       c.fillStyle=i===j?'#ffefd3':'#f4d7b3'
@@ -30,7 +30,7 @@ function room(g) {
     box(g,0xe69853,0,4.51,s*10.941,20,.225,.169)
     box(g,0xe69853,s*9.93,4.51,0,.163,.225,22)
     for(const z of [-6,6]){
-      box(g,flat(0xbbeeff),s*9.923,3.76,z,.07,1.306,7.6)
+      face(g,sky,s*9.9,3.76,z,7.6,1.306,-s*Math.PI/2)
       for(let i=-4;i<=4;i++)box(g,0xffffe8,s*9.873,3.76,z+i*.95,.123,1.42,.075)
     }
     for(const z of [-8.59,.51,8.55]){
@@ -56,9 +56,9 @@ function room(g) {
     box(g,c,x,4.105,-9.86,.502,.255,.114)
     ball(g,c,x,3.988,-9.86,.502,.27,.113)
   }
+  face(g,sky,0,2.28,10.88,18.92,4.38,Math.PI)
   for(let i=-5;i<=5;i++){
     const x=i*1.72
-    box(g,flat(0xb2eaff),x,2.28,10.9,1.69,4.38,.063)
     box(g,0x288a89,x+.857,2.28,10.822,.097,4.48,.112)
     box(g,0xf2fff3,x,1.41,10.814,1.72,.146,.071)
     box(g,0x348f88,x,3.23,10.814,1.72,.116,.071)
@@ -67,10 +67,10 @@ function room(g) {
   }
   for(const x of [-3.83,3.83])plant(g,x,0,10.23,1.42)
 }
-export function buildStore(scene,physics) {
+export function buildStore(scene,physics,sky=flat(0xb2eaff)) {
   const decor=group(scene)
   const shell=group(scene)
-  room(shell)
+  room(shell,sky)
   batch(shell).children.forEach(m=>{ m.castShadow=false })
   const fixtures=[]
   function fixture(x,z,width,depth,angle,sections,height=2.39,oneSided=false) {

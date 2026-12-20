@@ -11,16 +11,21 @@ import {Selection} from '../world/display.js'
 import {RegisterView} from '../world/register.js'
 import {CheckoutView} from '../ui/checkout-view.js'
 import {Learning} from '../education/learning.js'
+import {GameClock} from '../systems/clock.js'
+import {Sky} from '../world/sky.js'
+import {Forecast} from '../ui/forecast.js'
+import {Welcome} from '../ui/welcome.js'
 import {HUD} from '../ui/hud.js'
 
 export async function start(canvas) {
-  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene()
   scene.background=new T.Color(0xffecc4)
   scene.fog=new T.FogExp2(0xfff2da,.018)
-  scene.add(new T.HemisphereLight(0xfffbfa,0xffdeca,1.66))
+  const ambient=new T.HemisphereLight(0xfffbfa,0xffdeca,1.66)
+  scene.add(ambient)
   const sun=new T.DirectionalLight(0xfff5e7,1.84)
   sun.position.set(-5,10,3)
   sun.castShadow=true
@@ -45,7 +50,9 @@ export async function start(canvas) {
   const physics=await Physics.create()
   const player=await Player.create(scene,physics)
   await Promise.all([document.fonts.load('600 36px Fredoka'),document.fonts.load('900 36px Nunito')])
-  const fixtures=buildStore(scene,physics)
+  const clock=new GameClock()
+  const sky=new Sky(clock,sun,ambient,scene)
+  const fixtures=buildStore(scene,physics,sky.material)
   register=new RegisterView(fixtures,player.model)
   const interaction=new Interaction(fixtures),cart=new Cart()
   cart.stock.attach(fixtures)
@@ -65,16 +72,23 @@ export async function start(canvas) {
   }
   const hud=new HUD(cart,interaction,camera,pick,()=>input.reset(),()=>trolley.fill(cart))
   let last=performance.now(),time=0
-  const opening=new Date().setHours(9,0,0,0)
-  const gameDate=()=>new Date(opening+time*12000)
+  const gameDate=()=>clock.date
   hud.checkout=new CheckoutView(hud,register,gameDate)
   hud.learning=new Learning(hud)
   const input=controls(canvas,camera,hud,interaction,pick)
+  hud.forecast=new Forecast(hud,clock)
+  hud.menu=new Welcome(hud,player,register.shift.clerk)
+  document.addEventListener('visibilitychange',()=>{last=performance.now()})
   renderer.setAnimationLoop(now=>{
-    const dt=Math.max(.001,Math.min((now-last)/1000,.09))
+    const elapsed=Math.max(0,(now-last)/1000)
+    const dt=Math.max(.001,Math.min(elapsed,.09))
     last=now
-    if(hud.panel.open||hud.learning.open)return
+    if(hud.menu.open)return hud.menu.render(renderer,dt,now)
+    if(hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
     time+=dt
+    clock.advance(elapsed)
+    hud.forecast.update()
+    sky.update(time,dt)
     if(hud.checkout.open){
       player.node.visible=trolley.node.visible=false
       marker.group.visible=false

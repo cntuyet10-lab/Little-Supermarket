@@ -1,0 +1,91 @@
+#countryside{display:none;position:fixed;inset:0}
+#countryside svg{width:100%;height:100%;stroke:none}
+body:has(#welcome[open]) #countryside{display:block}
+body:has(#welcome[open]) :is(header,#tools,#help,#toast,#near,#stick){visibility:hidden}
+#welcome{max-width:none;max-height:none;width:100%;height:100%;inset:0;margin:0;border:0;padding:0;border-radius:0;box-shadow:none;background:none;overflow:auto}
+#welcome::backdrop{background:none;backdrop-filter:none}
+#startLayout{margin:auto;width:min(1140px,94%);min-height:100%;display:grid;grid-template-columns:1fr min(43vw,452px);align-items:center;gap:4%;padding:22px 0 32px}
+.showcase{display:flex;flex-direction:column;align-items:center;gap:16px;min-width:0}
+.wordmark{display:flex;align-items:center;justify-content:center;font:700 min(6.2vw,9vh,79px)/.88 Fredoka,sans-serif;transform:rotate(-5deg);color:#fffdf1;letter-spacing:-.035em;filter:drop-shadow(0 .072em #124440) drop-shadow(0 .1em .06em #256d6754);-webkit-text-stroke:.166em #15554c;paint-order:stroke fill}
+.wordmark img{width:1.96em;transform:rotate(-9deg);margin-right:.07em}
+.wordmark strong{display:block;color:#ffdf4d}
+#portrait{width:100%;height:clamp(324px,58vh,506px);position:relative;display:flex;justify-content:space-between;align-items:center;max-width:min(64vh,520px)}
+#portrait button{border-radius:50%;width:49px;height:49px;font:700 39px/.8 Fredoka;background:#fffdf2;color:#117466;box-shadow:0 4px #dfc891,0 6px 8px #1c624727;padding-bottom:6px}
+#portrait:before,#portrait:after{content:"✦";position:absolute;top:16%;left:15%;font-size:44px;color:#fff8cf;text-shadow:0 3px #ffb817;animation:twinkle 2s ease-in-out infinite alternate}
+#portrait:after{left:80%;top:29%;font-size:30px;animation-delay:-1s}
+@keyframes twinkle{to{transform:scale(.72) rotate(14deg)}}
+.closet{position:relative;overflow:hidden;border-radius:32px;padding:0 7% 6%;background:#fffdf2;border:4px solid #fff;box-shadow:0 8px #efd5a0,0 14px 40px #325e4f3b}
+.awning{height:43px;margin:0 -10% 15px;background:repeating-linear-gradient(90deg,#f95446 0 10%,#ffefcd 10% 20%);mask:radial-gradient(51% 60% at 50% 40%,black 98%,transparent 100%) 0 0/10% 100%,linear-gradient(black 42%,transparent 42%)}
+#dressTitle{text-align:center;font-size:26px;letter-spacing:2px}
+:is(#welcome,#forecast) fieldset{padding:0;margin:14px 0;border:0;min-width:0}
+:is(#welcome,#forecast) legend{padding:0 0 7px;font-size:15px}
+.choices{display:flex;gap:8px}
+.choices button{display:grid;place-items:center;flex:1;min-width:0;background:#fff4da;border:2px solid #f5e3bc;color:#704c26;border-radius:15px;font-size:14px;padding:8px 0;gap:3px}
+.choices button[aria-pressed=true]{color:#086252;border-color:#109680;background:#d6f7e5;box-shadow:0 2px #0c8672}
+.choices svg{stroke:none;width:44px;height:41px;fill:var(--hair)}
+.choices.swatches{justify-content:space-between;padding:0 3px}
+.choices.swatches button{border-radius:50%;background:none;box-shadow:none;border-color:transparent;flex:none;width:39px;height:39px;padding:3px}
+.choices.swatches button[aria-pressed=true]{border-color:#0a8e7a}
+.swatches i{width:100%;height:100%;border-radius:50%;box-shadow:inset 0 -4px #0002}
+#startGame{display:flex;gap:9px;align-items:center;justify-content:center;font-size:21px;letter-spacing:2px;margin-top:23px;border-radius:18px}
+#startGame svg{width:18px}
+#startGame:focus-visible{outline:3px solid #ffb636;outline-offset:3px}
+#changeLook{background:#ffedba;margin-top:14px}
+#tools #clock{font-size:14px;gap:5px;justify-content:center}
+#skyIcon{display:flex}
+#skyIcon svg{width:23px;height:23px}
+#forecast .choices svg{width:32px;height:32px}
+#forecast .choices{gap:5px}
+#forecast p{margin:12px 0}
+@media(max-height:720px),(max-width:960px){
+  .awning{height:30px;margin-bottom:8px}
+  .closet{padding:0 5% 5%}
+  .awning{margin-inline:-6%}
+  #dressTitle{font-size:22px}
+  #welcome fieldset{margin:9px 0}
+  #welcome legend{font-size:14px;padding-bottom:4px}
+  #welcome .choices:not(.swatches) button{padding:5px 0}
+  #welcome .choices button{font-size:13px}
+  .choices svg{width:37px;height:35px}
+  #startGame{margin-top:15px;font-size:19px;padding:9px}
+}
+@media(max-width:720px) and (orientation:portrait),(max-width:590px){
+  #startLayout{grid-template-columns:1fr;width:min(93%,422px);gap:0;padding:14px 0 24px;align-content:center}
+  #portrait{height:clamp(190px,calc(100dvh - 587px),360px);max-width:95%}
+  .showcase{gap:4px}
+  #portrait button{width:38px;height:38px;font-size:31px}
+  .wordmark{font-size:clamp(29px,5vh,10vw);z-index:1}
+  #portrait:before{font-size:31px}
+  .closet{border-radius:23px}
+  .awning{height:21px}
+  #dressTitle{font-size:19px}
+  #welcome fieldset{margin:7px 0}
+  @media(max-height:750px){
+    #startLayout{padding:8px 0 14px}
+    #welcome fieldset{margin:4px 0}
+    #welcome .choices svg{height:28px}
+    #portrait{height:clamp(158px,calc(100dvh - 507px),244px)}
+    #startGame{margin-top:9px}
+    #dressTitle{font-size:17px}
+    .awning{height:15px;margin-bottom:3px}
+  }
+  #looks fieldset:has(.swatches){display:flex;align-items:center}
+  #looks fieldset:has(.swatches) legend{float:left;margin-right:12px;padding:0}
+  .swatches{flex:1}
+  .choices.swatches button{width:34px;height:34px}
+}
+@media(max-width:430px){
+  #tools{left:8px;gap:5px}
+  #tools button,#tools #clock{padding:6px 8px;gap:3px;font-size:12px}
+  #skyName{display:none}
+}
+@media(max-height:525px) and (min-width:591px){
+  #startLayout{padding:10px 0 16px}
+  #portrait{height:67vh}
+  .showcase{position:sticky;top:20px;align-self:start}
+  #portrait button{width:36px;height:36px;font-size:29px}
+  .awning{height:18px}
+  #welcome fieldset{margin:5px 0}
+  #welcome legend{padding:0}
+  .choices svg{height:27px}
+}

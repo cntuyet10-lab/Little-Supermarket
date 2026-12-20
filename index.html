@@ -9,7 +9,49 @@
   <title>Little Supermarket 小小超市 · AI 學習版</title>
 </head>
 <body>
+  <div id="countryside" aria-hidden="true">
+    <svg viewBox="0 0 1440 840" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#64d4ed"/><stop offset=".67" stop-color="#fffbcf"/></linearGradient>
+        <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#a6db65"/><stop offset="1" stop-color="#dff187"/></linearGradient>
+        <g id="cloud" fill="#fffef2"><rect y="40" width="235" height="55" rx="28"/><circle cx="61" cy="43" r="39"/><circle cx="125" cy="30" r="60"/><circle cx="177" cy="48" r="37"/></g>
+        <g id="tree"><rect x="-10" y="-80" width="20" height="80" rx="9" fill="#af7656"/><ellipse cy="-115" rx="66" ry="86" fill="#37b994"/><ellipse cx="-7" cy="-129" rx="59" ry="72" fill="#6ed46d"/><ellipse cx="-32" cy="-160" rx="14" ry="24" transform="rotate(22 -32 -160)" fill="#a1e579"/><circle cx="32" cy="-118" r="10" fill="#ff7550"/><circle cx="-23" cy="-97" r="11" fill="#ff9252"/></g>
+        <pattern id="picket" width="43" height="90" patternUnits="userSpaceOnUse"><rect x="4" width="31" height="86" fill="#fff6d7" rx="13"/><path fill="#fffbea" d="M0 23h43v14H0zm0 31h43v14H0z"/></pattern>
+        <pattern id="meadow" width="131" height="62" patternUnits="userSpaceOnUse"><ellipse cx="26" cy="43" rx="19" ry="5" fill="#85c752"/><ellipse cx="98" cy="15" rx="8" ry="4" fill="#f7ffa3"/></pattern>
+        <g id="daisy" fill="#fffde7"><circle cx="-9" r="8"/><circle cx="9" r="8"/><circle cy="-9" r="8"/><circle cy="9" r="8"/><circle r="7" fill="#ffc134"/></g>
+      </defs>
+      <path fill="url(#blue)" d="M0 0h1440v840H0z"/>
+      <use href="#cloud" transform="translate(-44 162) scale(1.22)"/><use href="#cloud" transform="translate(624 245) scale(.74)"/>
+      <use href="#cloud" transform="translate(1114 86) scale(1.47)"/>
+      <path fill="#9bdfb3" d="M0 377Q101 321 308 475Q530 305 860 464Q1110 211 1440 369V630H0Z"/>
+      <path fill="#6bcc98" d="M0 481Q119 396 367 547Q647 403 810 465Q1247 549 1440 419V657H0Z"/>
+      <path fill="url(#grass)" d="M0 564Q359 523 762 558T1440 546V840H0Z"/>
+      <path fill="url(#meadow)" opacity=".55" d="M0 608h1440v232H0z"/>
+      <use href="#tree" transform="translate(111 571) scale(1.48)"/><use href="#tree" transform="translate(215 568) scale(.83)"/>
+      <use href="#tree" transform="translate(679 570) scale(.71)"/><use href="#tree" transform="translate(1361 586) scale(1.42)"/>
+      <rect y="540" width="1440" height="86" fill="url(#picket)"/>
+      <path fill="#71cd66" d="M0 640Q184 599 375 620T812 624T1440 607V645H0Z"/>
+      <use href="#daisy" x="211" y="682"/><use href="#daisy" x="1350" y="692"/><use href="#daisy" x="659" y="767"/>
+      <use href="#daisy" transform="translate(178 698) scale(.6)"/><use href="#daisy" transform="translate(682 746) scale(.7)"/>
+    </svg>
+  </div>
   <canvas id="game" aria-label="小小超市 3D 賣場"></canvas>
+  <dialog id="welcome" aria-labelledby="dressTitle">
+    <div id="startLayout">
+      <div class="showcase">
+        <div class="wordmark"><img src="./basket.svg" alt=""><div>Little<strong>Supermarket</strong></div></div>
+        <div id="portrait" aria-label="3D 造型預覽">
+          <button id="turnLeft" aria-label="向左旋轉">‹</button><button id="turnRight" aria-label="向右旋轉">›</button>
+        </div>
+      </div>
+      <section class="closet">
+        <div class="awning" aria-hidden="true"></div>
+        <h1 id="dressTitle">打造你的角色</h1>
+        <div id="looks"></div>
+        <button id="startGame" class="primary big"><span>開始遊戲</span><svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg></button>
+      </section>
+    </div>
+  </dialog>
   <header>
     <div class="brand" aria-label="Little Supermarket">
       <img src="./basket.svg" alt="">
@@ -25,9 +67,17 @@
     </div>
   </header>
   <nav id="tools" aria-label="遊戲工具">
+    <button id="clock" aria-label="時間與天氣"><span id="skyIcon"></span><time></time><span id="skyName"></span></button>
     <button id="role" title="切換成收銀員 (R)"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>當收銀員</button>
     <button id="learn" title="學習助理 (L)"><svg viewBox="0 0 24 24"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>學習助理</button>
   </nav>
+  <dialog id="forecast" aria-labelledby="forecastTitle">
+    <div class="title"><h1 id="forecastTitle">時間與天氣</h1><button class="close" aria-label="關閉時間與天氣">×</button></div>
+    <p id="dateLine"></p>
+    <div id="presets"></div>
+    <p>每 5 秒過 1 分鐘。自動模式每個整點變換天氣。</p>
+    <button class="primary big" id="applySky">套用</button>
+  </dialog>
   <div id="loading" role="status">正在準備賣場…</div>
   <div id="toast" role="status" hidden></div>
   <div id="near" hidden>
@@ -85,6 +135,7 @@
       <button class="primary big" id="pay">開始結帳</button>
     </section>
     <section id="options">
+      <button id="changeLook" class="big">變更造型</button>
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
