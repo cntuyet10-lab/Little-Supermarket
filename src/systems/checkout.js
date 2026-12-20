@@ -1,3 +1,5 @@
+import {wage,penalty,guestAt,checkChange,tenderFor} from './cashier.js'
+
 export const methods=Object.freeze({cash:'現金',card:'信用卡',digital:'行動支付'})
 export const offers=Object.freeze({
   none:{label:'無折扣',amount:()=>0},
@@ -25,6 +27,10 @@ function timestamp(date){
 export class Checkout {
   #sales=[]
   #session=null
+  #served=0
+  #deductions=0
+  get served(){return this.#served}
+  get deductions(){return this.#deductions}
   constructor(cart) {
     this.cart=cart
     this.prefix=Date.now().toString(36).toUpperCase()
@@ -72,7 +78,7 @@ export class Checkout {
     if(guest&&guest!==this.cart)guest.clear()
     this.#session=null
   }
-  pay(method,tender,gameDate=new Date()) {
+  pay(method,tender,gameDate=new Date(),returned) {
     if(!this.ready)return {error:'請先完成商品掃描'}
     if(!Object.hasOwn(methods,method))return {error:'請選擇付款方式'}
     const {customer:cart,lane,lines,count}=this.#session
@@ -86,10 +92,23 @@ export class Checkout {
       if(tender<totals.due)return {error:'現金不足，請補足金額'}
       if(tender>cart.balance)return {error:'交付金額超過錢包餘額'}
     }
+    const staffed=cart!==this.cart
+    if(staffed){
+      if(method!=='cash'||tender!==tenderFor(totals.due)||!Number.isSafeInteger(returned)||returned<0){
+        return {error:'請輸入整數找零金額。'}
+      }
+      if(!checkChange(totals.due,tender,returned)){
+        const deduction=Math.min(penalty,this.cart.balance)
+        this.cart.balance-=deduction
+        this.#deductions+=deduction
+        return {error:'找零有誤，請用收到的現金減去應付金額。',deduction}
+      }
+    }
     const paid=method==='cash'?tender:totals.due
     const sale=Object.freeze({
       store:'Little Supermarket',id:'LS-'+this.prefix+'-'+String(this.#sales.length+1).padStart(4,'0'),
-      lane,role:cart===this.cart?'shopper':'cashier',...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
+      guest:staffed?guestAt(this.served).name:null,reward:staffed?wage:0,
+      lane,role:staffed?'cashier':'shopper',...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,
       lines:Object.freeze(lines.map(({product,qty,subtotal})=>Object.freeze({
         id:product.id,name:product.name,unit:product.price,qty,subtotal
       })))
@@ -98,6 +117,10 @@ export class Checkout {
     // consuming the reservation and retiring this session.
     if(!cart.checkout(sale.due))return {error:'付款失敗，請確認錢包餘額'}
     this.#session=null
+    if(staffed){
+      this.cart.balance+=sale.reward
+      this.#served++
+    }
     this.#sales.push(sale)
     return {sale}
   }

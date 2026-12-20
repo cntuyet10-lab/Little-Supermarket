@@ -110,3 +110,8 @@ body:has(#pos[open]) :is(.status,#near,#toast,#help,#stick){display:none}
   #pos:has(#tender:not([hidden])) #posBox{top:min(18dvh,max(8px,100dvh - 575px))}
 }
 @media(prefers-reduced-motion:reduce){#posBox,#scanCard,#receipt,#scannedImage>*{animation:none}}
+#shiftInfo{padding:10px 20px;background:#fff2cd;color:#724312}
+#shiftInfo strong{color:#086a60}
+#shiftInfo small{display:block;margin-top:4px;font-size:13px}
+#paySlip{border-radius:13px;background:#ffedb1;color:#6c450a;padding:10px;text-align:center;font-size:15px;margin:0 0 12px;animation:appear .22s}
+@media(max-width:800px),(max-height:680px){#shiftInfo{padding:6px 12px;font-size:14px}#shiftInfo small{font-size:12px}}

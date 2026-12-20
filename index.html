@@ -88,7 +88,7 @@
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
-      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 當收銀員，按 E 逐件掃描，輸入找零再結帳。按 L 開啟學習助理。</p>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 當收銀員，按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理。</p>
       <button class="primary big" id="resume">繼續購物</button>
       <details id="sales"><summary>本次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
@@ -106,6 +106,10 @@
         <h1 id="posTitle">自助結帳</h1>
         <span id="lane"></span>
         <button id="cancelSale">取消結帳</button>
+      </div>
+      <div id="shiftInfo" hidden>
+        <div class="spread"><b id="guestName"></b><strong id="staffBalance" aria-live="polite"></strong></div>
+        <small id="payRule"></small>
       </div>
       <div class="scan-track">
         <div class="spread"><b id="scanStage"></b><span id="progressText"></span></div>
@@ -157,6 +161,7 @@
         <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
         <h1 id="receiptTitle">付款成功</h1>
       </div>
+      <div id="paySlip" hidden role="status"></div>
       <div id="paper" tabindex="0"></div>
       <button class="primary big" id="nextGuest" hidden>接待下一位</button>
       <button class="primary big" id="endSale">關閉收據，繼續購物</button>

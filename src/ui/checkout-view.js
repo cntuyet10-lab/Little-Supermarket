@@ -1,4 +1,4 @@
-import {guestOrder,tenderFor,checkChange} from '../systems/cashier.js'
+import {guestOrder,tenderFor,guestAt,wage,penalty} from '../systems/cashier.js'
 import {money} from '../systems/products.js'
 import {Checkout,methods,offers} from '../systems/checkout.js'
 import {thumbnail} from './cart-view.js'
@@ -42,7 +42,8 @@ export class CheckoutView {
     el('cash').oninput=()=>{this.error();this.hint()}
     el('exact').onclick=()=>this.cash(this.pos.totals.due)
     el('hundred').onclick=()=>this.cash((this.amount()||0)+100)
-    this.guestIndex=0
+    el('payRule').textContent='成交 +'+money(wage)+'　每次找錯 −'+money(penalty)+'（扣至 0 元）'
+    el('change').oninput=()=>this.error()
     el('role').onclick=()=>this.serve()
     el('nextGuest').onclick=()=>{this.close();this.serve()}
     el('settle').onclick=()=>this.awaitingScan?this.scanNext():this.settle()
@@ -54,7 +55,7 @@ export class CheckoutView {
   serve(){
     if(this.hud.paused)return
     const counter=this.hud.interaction.counter??this.register.displays.keys().next().value
-    const guest=guestOrder(this.hud.cart.stock,this.guestIndex)
+    const guest=guestOrder(this.hud.cart.stock,this.pos.served)
     if(!guest)return this.hud.toast('貨架已空，暫無顧客')
     this.start(counter,guest)
   }
@@ -67,6 +68,14 @@ export class CheckoutView {
       return hud.toast('購物車是空的，請先挑選商品')
     }
     this.cashier=!!guest
+    el('shiftInfo').hidden=!guest
+    el('paySlip').hidden=true
+    if(guest){
+      const customer=guestAt(pos.served)
+      this.register.shift.dress(customer)
+      el('guestName').textContent='第 '+(pos.served+1)+' 位 · '+customer.name
+      this.staffBalance()
+    }
     this.awaitingScan=this.scanning=false
     el('posTitle').textContent=guest?'我是收銀員':'自助結帳'
     el('cancelSale').textContent=guest?'回去購物':'取消結帳'
@@ -243,20 +252,29 @@ export class CheckoutView {
     el('posError').hidden=!message
     if(message)el('posError').scrollIntoView({block:'nearest'})
   }
+  staffBalance(){
+    el('staffBalance').textContent='我的錢包 '+money(this.hud.cart.balance)
+  }
   settle(){
     if(el('settle').disabled||!this.pos.ready)return
-    if(this.cashier){
-      const value=el('change').value.trim()
-      if(!/^\d+$/.test(value))return this.error('請輸入整數找零金額。')
-      const correct=checkChange(this.pos.totals.due,this.received,Number(value))
-      this.hud.learning?.recordChange(this.pos.totals.due,this.received,correct)
-      if(!correct)return this.error('再算一次，從顧客交付的現金減去應付金額。')
-    }
-    const result=this.cashier?this.pos.pay('cash',this.received,this.getGameDate())
+    const value=el('change').value.trim()
+    if(this.cashier&&!/^\d+$/.test(value))return this.error('請輸入整數找零金額。')
+    const due=this.pos.totals.due
+    const result=this.cashier?this.pos.pay('cash',this.received,this.getGameDate(),Number(value))
       :this.pos.pay(this.method,this.amount(),this.getGameDate())
+    if(this.cashier&&(result.sale||result.deduction!==undefined)){
+      this.hud.learning?.recordChange(due,this.received,!!result.sale)
+      this.staffBalance()
+    }
+    if(result.deduction!==undefined){
+      el('change').value=''
+      el('change').focus()
+      this.hud.refresh()
+      const cost=result.deduction?'已扣 '+money(result.deduction):'錢包已空，未扣款'
+      return this.error(cost+'。'+result.error)
+    }
     if(result.error)return this.error(result.error)
     el('settle').disabled=true
-    if(this.cashier)this.guestIndex++
     this.register.paid(result.sale.due)
     this.hud.refresh(true)
     this.hud.chime('paid')
@@ -266,6 +284,10 @@ export class CheckoutView {
   receipt(sale){
     el('posBox').hidden=el('scanCard').hidden=true
     el('receipt').hidden=false
+    if(sale.reward){
+      el('paySlip').hidden=false
+      el('paySlip').textContent='服務 '+sale.guest+'　+'+money(sale.reward)+'　錢包 '+money(this.hud.cart.balance)
+    }
     const paper=el('paper')
     const {transactions,revenue,items}=this.pos.stats
     paper.replaceChildren(
@@ -290,6 +312,7 @@ export class CheckoutView {
   history(){
     const {transactions,revenue,items}=this.pos.stats
     el('history').replaceChildren(pair('共 '+transactions+' 筆 · '+items+' 件',money(revenue)),
+      ...(this.pos.served||this.pos.deductions?[pair('收銀獎勵 +'+money(this.pos.served*wage),'找錯扣款 −'+money(this.pos.deductions))]:[]),
       ...this.pos.receipts.reverse().map(s=>pair(s.time+(s.role==='cashier'?' 收銀 · ':'　')+methods[s.method]+' · '+s.count+' 件',money(s.due))))
   }
   close(){

@@ -4,7 +4,7 @@ import {createServer} from 'node:http'
 import {products} from '../src/systems/products.js'
 import {Cart} from '../src/systems/cart.js'
 import {Checkout} from '../src/systems/checkout.js'
-import {guestOrder,tenderFor,checkChange} from '../src/systems/cashier.js'
+import {guestAt,guests,guestOrder,tenderFor,checkChange} from '../src/systems/cashier.js'
 import {catalog,exercises} from '../src/education/tasks.js'
 import {Progress} from '../src/education/progress.js'
 import {validRequest,validReply,demo,openings} from '../src/ai/contract.js'
@@ -42,12 +42,13 @@ test('two roles share sales and shelf stock but never charge the wrong wallet',(
   const cash=tenderFor(due)
   assert.equal(checkChange(due,cash,80),false)
   assert.ok(checkChange(due,cash,85))
-  const sale=pos.pay('cash',cash).sale
+  const sale=pos.pay('cash',cash,new Date(),85).sale
   assert.equal(sale.role,'cashier')
   assert.equal(sale.change,85)
   assert.ok(pos.pay('cash',cash).error)
   assert.equal(guest.balance,385)
-  assert.equal(cart.balance,2000)
+  assert.equal(sale.reward,15)
+  assert.equal(cart.balance,2015)
   assert.equal(cart.total,56)
   assert.equal(cart.stock.left(products.milk),8)
   assert.ok(pos.start(2))
@@ -55,7 +56,7 @@ test('two roles share sales and shelf stock but never charge the wrong wallet',(
   pos.scan()
   pos.select('fixed')
   assert.equal(pos.pay('cash',36).sale.role,'shopper')
-  assert.equal(cart.balance,1964)
+  assert.equal(cart.balance,1979)
   assert.deepEqual(pos.stats,{transactions:2,items:5,revenue:151})
 })
 
@@ -161,4 +162,62 @@ test('local HTTP endpoint serves demo without a key and rejects bad contexts or 
   assert.equal((await (await post(input)).json()).mode,'demo')
   assert.equal((await post({...input,answer:14})).status,400)
   assert.equal((await post(input,'https://example.org')).status,403)
+})
+
+test('wrong numeric change deducts twice the reward, errors cannot create sales',()=>{
+  const cart=new Cart()
+  const pos=new Checkout(cart)
+  const guest=guestOrder(cart.stock,0)
+  pos.start(1,guest)
+  const pay=change=>pos.pay('cash',200,new Date(),change)
+  assert.ok(pay(80).error)
+  while(!pos.ready)pos.scan()
+  for(const invalid of [undefined,NaN,-1,1.4,''])assert.ok(pay(invalid).error)
+  assert.equal(cart.balance,2000)
+  assert.equal(pay(80).deduction,30)
+  assert.equal(cart.balance,1970)
+  assert.equal(pos.deductions,30)
+  assert.equal(pos.stats.revenue,0)
+  assert.equal(guest.balance,500)
+  assert.equal(pos.served,0)
+  assert.equal(pay(85).sale.reward,15)
+  assert.equal(pos.stats.revenue,115)
+  assert.ok(pay(85).error)
+  assert.equal(cart.balance,1985)
+  assert.equal(pos.served,1)
+})
+
+test('wallet floors at zero and cancellation never refunds mistakes or pays a wage',()=>{
+  const cart=new Cart(20)
+  const pos=new Checkout(cart)
+  pos.start(1,guestOrder(cart.stock,0))
+  while(!pos.ready)pos.scan()
+  assert.equal(pos.pay('cash',200,new Date(),20).deduction,20)
+  assert.equal(pos.pay('cash',200,new Date(),21).deduction,0)
+  pos.cancel()
+  assert.equal(pos.served,0)
+  assert.equal(pos.deductions,20)
+  assert.equal(cart.balance,0)
+  assert.equal(cart.stock.left(products.milk),10)
+})
+
+test('six distinct guests rotate with no consecutive repeats and rewards never inflate revenue',()=>{
+  assert.equal(new Set(guests.map(g=>g.look)).size,6)
+  assert.equal(new Set(guests.map(g=>g.name)).size,6)
+  const cart=new Cart()
+  const pos=new Checkout(cart)
+  let total=0,previous
+  for(let i=0;i<9;i++){
+    const guest=guestOrder(cart.stock,pos.served)
+    pos.start(2,guest)
+    while(!pos.ready)pos.scan()
+    const cash=tenderFor(guest.total)
+    total+=guest.total
+    const {sale}=pos.pay('cash',cash,new Date(),cash-guest.total)
+    assert.equal(sale.guest,guestAt(i).name)
+    assert.notEqual(sale.guest,previous)
+    previous=sale.guest
+    assert.equal(cart.balance,2000+15*(i+1))
+    assert.equal(pos.stats.revenue,total)
+  }
 })
