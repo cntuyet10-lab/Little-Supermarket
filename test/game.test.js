@@ -9,6 +9,7 @@ import {FollowCamera} from '../src/player/camera.js'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
+import {RegisterView} from '../src/world/register.js'
 import {buildStore} from '../src/world/store.js'
 import {steer,clearAt} from '../src/player/trolley.js'
 import {Selection} from '../src/world/display.js'
@@ -21,12 +22,37 @@ function storeForTests(){
   const context=new Proxy({createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})})
   globalThis.document={createElement:()=>({getContext:()=>context})}
   try {
-    return buildStore(new Scene(),{obstacle(){}})
+    const fixtures=buildStore(new Scene(),{obstacle(){}})
+    return {fixtures,register:new RegisterView(fixtures)}
   } finally {
     delete globalThis.document
   }
 }
-const fixtures=storeForTests()
+const {fixtures,register}=storeForTests()
+
+test('all product models cross the beam and land at the bag on either register',()=>{
+  for(const {node} of fixtures.filter(f=>f.node.userData.checkout)){
+    // Exercise the physical path independently of viewport sizing.
+    const screen=register.displays.get(node)
+    assert.ok(screen.sign.visible)
+    node.add(register.moving)
+    for(const product of Object.values(products)){
+      register.load(product)
+      assert.ok(register.item.children.length>0)
+      assert.ok(register.item.position.x<-.9)
+      register.move(.5)
+      assert.equal(register.beam.visible,true)
+      assert.equal(register.item.position.x,register.beam.position.x)
+      register.move(.8)
+      assert.ok(register.item.position.y>1.55)
+      register.move(1)
+      assert.equal(register.beam.visible,false)
+      assert.ok(Math.abs(register.item.position.x-.971)<.01)
+      assert.ok(register.item.position.y<1.16)
+    }
+    register.moving.removeFromParent()
+  }
+})
 
 test('all 34 products have distinct IDs, categories, prices, models and reachable positions',()=>{
   const cart=new Cart()
@@ -111,6 +137,16 @@ test('approach, look, highlight, cycle and leave a real rotated shelf',()=>{
   interaction.update(new Vector3(4.65,0,.45),-Math.PI/2)
   assert.ok(interaction.atTill)
 })
+test('each register resolves to the nearest physical lane and clears outside reach',()=>{
+  const interaction=new Interaction(fixtures)
+  for(const [x,lane] of [[-4.65,1],[4.65,2]]){
+    interaction.update(new Vector3(x,0,.45),0)
+    assert.equal(interaction.counter?.userData.checkout,lane)
+    assert.equal(interaction.product,undefined)
+    interaction.update(new Vector3(0,0,.45),0)
+    assert.equal(interaction.counter,null)
+  }
+})
 test('trolley footprint remains clear near shelves, checkout, wall and plants',()=>{
   for(const [x,z] of [[1.69,5.5],[-1.58,5],[4.65,.4],[0,10.11],[0,-9.39],[8.4,-4],[3.8,9.14],[-8,8.72]]){
     let angle
@@ -123,7 +159,7 @@ test('trolley footprint remains clear near shelves, checkout, wall and plants',(
   }
 })
 test('no HTML interpolation in the HUD and distribution carries third-party licenses',()=>{
-  for(const path of ['src/ui/hud.js','src/ui/cart-view.js']){
+  for(const path of ['src/ui/hud.js','src/ui/cart-view.js','src/ui/checkout-view.js']){
     const source=readFileSync(path,'utf8')
     assert.doesNotMatch(source,/innerHTML|insertAdjacentHTML|eval\(/)
   }

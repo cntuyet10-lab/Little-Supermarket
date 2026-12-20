@@ -22,30 +22,28 @@ export class HUD {
     el('pick').onclick=onPick
     el('prev').onclick=()=>{interaction.cycle(-1);this.prompt()}
     el('next').onclick=()=>{interaction.cycle(1);this.prompt()}
-    el('pay').onclick=()=>{
-      if (!interaction.atTill || !cart.count) return
-      const cost=cart.total
-      cart.checkout()
-      this.panel.close()
-      this.refresh(true)
-      this.chime(true)
-      this.toast('結帳完成，已支付 '+money(cost))
-    }
+    el('pay').onclick=()=>this.checkout.start()
     this.refresh()
   }
-  get paused(){return this.panel.open}
-  chime(success=false){
-    if(!el('sound').checked||!window.AudioContext) return
-    this.audio??=new AudioContext()
+  get paused(){return this.panel.open||this.checkout?.open}
+  unlockAudio(){
+    if(!el('sound').checked||!window.AudioContext)return
+    try{
+      this.audio??=new AudioContext()
+      if(this.audio.state==='suspended')this.audio.resume().catch(()=>{})
+    }catch{ /* Play remains available on devices without audio. */ }
+  }
+  chime(kind='add'){
+    this.unlockAudio()
     const ctx=this.audio
-    ctx.resume()
-    const notes=success?[523,659,784,1047]:[659,988]
+    if(!el('sound').checked||!ctx)return
+    const notes=kind==='paid'?[523,659,784,1047]:kind==='scan'?[1320]:[659,988]
     notes.forEach((hz,i)=>{
       const g=ctx.createGain(),o=ctx.createOscillator(),t=ctx.currentTime+i*.077
       o.frequency.value=hz
       g.gain.setValueAtTime(.0001,t)
       g.gain.exponentialRampToValueAtTime(.11,t+.008)
-      g.gain.exponentialRampToValueAtTime(.0001,t+.205)
+      g.gain.exponentialRampToValueAtTime(.0001,t+(kind==='scan'?.092:.205))
       o.connect(g).connect(ctx.destination)
       o.start(t)
       o.stop(t+.22)
@@ -66,7 +64,7 @@ export class HUD {
     el('near').hidden=!product&&!atTill
     el('preview').replaceChildren()
     if(product)el('preview').append(thumbnail(product))
-    el('action').textContent=product?product.name:'收銀台'
+    el('action').textContent=product?product.name:'收銀台 0'+(this.interaction.counter?.userData.checkout??'')
     el('remaining').textContent=product?product.category+' · '+(left?'庫存 '+left+' 件':'已售完'):this.cart.count+' 件商品'
     el('amount').textContent=money(product?product.price:this.cart.total)
     el('pick').setAttribute('aria-label',atTill?'收銀台，按 E 前往結帳':product?
@@ -83,7 +81,7 @@ export class HUD {
     el('pieces').hidden=mode==='settings'
     el('options').hidden=mode!=='settings'
     el('basket').hidden=mode==='settings'
-    this.panel.querySelector('h1').textContent={settings:'遊戲設定',cart:'購物車',checkout:'收銀台'}[mode]
+    this.panel.querySelector('h1').textContent={settings:'遊戲設定',cart:'購物車'}[mode]
     this.refresh()
     this.panel.showModal()
   }
@@ -108,6 +106,6 @@ export class HUD {
     const ready=this.interaction.atTill && cart.count
     el('pay').hidden=!ready
     el('continue').hidden=!!ready
-    el('hint').textContent=ready?'付款後餘額 '+money(cart.balance-cart.total):cart.count?'到側邊走道的收銀台按 E 結帳。':'面向貨架，按 E 加入商品。'
+    el('hint').textContent=ready?'開始掃描後可選擇折扣和付款方式。':cart.count?'到側邊走道的收銀台按 E 結帳。':'面向貨架，按 E 加入商品。'
   }
 }

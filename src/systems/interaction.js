@@ -18,7 +18,7 @@ export class Interaction {
       const distance=Math.hypot(dx,dz)
       if(distance>1.45)continue
       if(f.node.userData.checkout){
-        if(distance<best) {best=distance;column='till'}
+        if(distance<best) {best=distance;column=f.node}
         continue
       }
       if(dx>.12 || dz===0)continue
@@ -48,7 +48,8 @@ export class Interaction {
     const n=this.options.length
     if(n) this.index=(this.index+delta+n)%n
   }
+  get counter() {return this.target?.userData?.checkout?this.target:null}
   get selected() {return this.options[this.index]}
   get product() {return this.selected?.product}
-  get atTill() {return this.target==='till'}
+  get atTill() {return !!this.counter}
 }

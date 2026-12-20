@@ -1,6 +1,7 @@
-import {group,box,ball,tube,face,shadow,flat,art} from './shapes.js'
+import {group,box,ball,tube,face,shadow,flat} from './shapes.js'
 import {plant,product,fruit,label,signArt,poster} from './packaging.js'
 import {display,displayUnit} from './display.js'
+import {countertop} from './register.js'
 import {products} from '../systems/products.js'
 
 const cream=0xfff3d5, oak=0xe39953, dark=0x97532d, teal=0x188d82
@@ -91,21 +92,7 @@ export function till(g) {
   base(g,2.6,1.22,teal)
   box(g,teal,0,.608,0,2.57,.768,1.2,.061)
   box(g,cream,0,1,0,2.676,.144,1.293,.069)
-  box(g,0x39454a,-.329,1.079,0,1.836,.035,.924)
-  for(const s of [-1,1])box(g,0x80959b,-.329,1.115,s*.477,1.845,.075,.066)
-  box(g,0x394550,.951,1.165,0,.582,.184,.717,.045)
-  box(g,0x26313b,.95,1.425,0,.108,.353,.101)
-  box(g,0x1f3640,.95,1.583,0,.756,.48,.117,.056)
-  box(g,0x5ce2bf,.95,1.584,.064,.66,.387,.014)
-  for(let i=0;i<3;i++) box(g,cream,.833,1.486+.094*i,.076,.28,.032,.018)
-  tube(g,teal,-1.115,1.91,-.471,.055,1.68)
-  box(g,teal,-1.115,2.71,-.471,.99,.486,.116,.063)
-  const mat=art('pay',384,160,c=>{
-    c.fillStyle='#178e7b';c.fillRect(0,0,384,160)
-    c.fillStyle='white'; c.font='900 83px "Noto Sans TC", sans-serif'
-    c.textAlign='center';c.fillText('收銀台',192,112)
-  })
-  for(const s of [-1,1])face(g,mat,-1.115,2.71,-.471+s*.06,.909,.382,s===1?0:Math.PI)
+  countertop(g)
 }
 export function sign(p,x,y,z,name,color,icon,w=2.82,angle=0) {
   const g=group(p,x,y,z)
@@ -146,7 +133,7 @@ export function installFixtures(store) {
       for(const k of [-1,1])plant(decor,side*9.5,z+k*2.6,2.652-(z>0?.25:0),.76)
     }
     const checkout=fixture(side*6.57,.42,2.6,1.22,side===1?Math.PI:0,[],1.84)
-    checkout.userData.checkout=true
+    checkout.userData.checkout=side===-1?1:2
     till(checkout)
     for(const z of [8.95,-8.66]) plant(fixture(side*8.98,z,.8,.8,0,[],1.4),0,0,0,1.36)
   }

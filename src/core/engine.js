@@ -8,6 +8,8 @@ import {Interaction} from '../systems/interaction.js'
 import {Cart} from '../systems/cart.js'
 import {Trolley} from '../player/trolley.js'
 import {Selection} from '../world/display.js'
+import {RegisterView} from '../world/register.js'
+import {CheckoutView} from '../ui/checkout-view.js'
 import {HUD} from '../ui/hud.js'
 
 export async function start(canvas) {
@@ -30,10 +32,12 @@ export async function start(canvas) {
   fill.position.set(4,3,-5)
   scene.add(fill)
   const camera=new FollowCamera()
+  let register
   const resize=()=>{
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
     renderer.setSize(innerWidth,innerHeight,false)
     camera.resize(innerWidth,innerHeight)
+    register?.resize()
   }
   resize()
   window.addEventListener('resize',resize)
@@ -41,12 +45,13 @@ export async function start(canvas) {
   const player=await Player.create(scene,physics)
   await Promise.all([document.fonts.load('600 36px Fredoka'),document.fonts.load('900 36px Nunito')])
   const fixtures=buildStore(scene,physics)
+  register=new RegisterView(fixtures)
   const interaction=new Interaction(fixtures),cart=new Cart()
   cart.stock.attach(fixtures)
   const marker=new Selection(scene)
   const trolley=new Trolley(scene,fixtures)
   const pick=()=>{
-    if(interaction.atTill) return hud.open('checkout')
+    if(interaction.atTill) return hud.checkout.start()
     const p=interaction.product
     if(!p) return hud.toast('靠近貨架或收銀台即可互動')
     if(!cart.add(p)) return hud.toast(p.name+' · '+cart.issue(p))
@@ -56,13 +61,24 @@ export async function start(canvas) {
     hud.toast(p.name+'  +1  ·  '+(cart.stock.left(p)?'剩 '+cart.stock.left(p)+' 件':'已售完'))
   }
   const hud=new HUD(cart,interaction,camera,pick,()=>input.reset(),()=>trolley.fill(cart))
-  const input=controls(canvas,camera,hud,interaction,pick)
   let last=performance.now(),time=0
+  const opening=new Date().setHours(9,0,0,0)
+  const gameDate=()=>new Date(opening+time*12000)
+  hud.checkout=new CheckoutView(hud,register,gameDate)
+  const input=controls(canvas,camera,hud,interaction,pick)
   renderer.setAnimationLoop(now=>{
     const dt=Math.max(.001,Math.min((now-last)/1000,.09))
     last=now
-    if(hud.paused) return
+    if(hud.panel.open)return
     time+=dt
+    if(hud.checkout.open){
+      player.node.visible=trolley.node.visible=false
+      marker.group.visible=false
+      hud.checkout.update(dt)
+      renderer.render(scene,register.camera)
+      return
+    }
+    player.node.visible=true
     player.update(dt,input.keys,camera.yaw,time)
     const pos=player.node.position
     camera.update(dt,pos,fixtures)

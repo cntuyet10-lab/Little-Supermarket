@@ -1,0 +1,112 @@
+body:has(#pos[open]) :is(.status,#near,#toast,#help,#stick){display:none}
+#pos{
+  --gap:clamp(12px,2.6vh,26px);
+  position:fixed;inset:0;padding:0;border:0;background:none;box-shadow:none;
+  color:#184941;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;overflow:hidden;
+}
+#pos::backdrop{background:linear-gradient(90deg,transparent 48%,#18463e38);backdrop-filter:none}
+#pos .spread,#history .spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#pos button:focus-visible,#pos input:focus-visible{outline:3px solid #ffb737;outline-offset:2px}
+#posBox{
+  position:absolute;inset:var(--gap) var(--gap) var(--gap) auto;width:min(39vw,440px);
+  background:#fffdf5;border-radius:26px;box-shadow:0 5px #edd6b2,0 10px 45px #2d221e4d;
+  display:flex;flex-direction:column;overflow:auto;animation:drawer .25s ease-out
+}
+.pos-head{display:flex;align-items:center;gap:11px;color:white;padding:16px 19px;background:#138877}
+.pos-head h1{font-size:22px}
+.pos-head svg{width:29px;height:29px}
+#lane{background:#fff4c9;color:#745113;padding:3px 9px;font-size:13px;border-radius:14px}
+#cancelSale{margin-left:auto;border-radius:18px;color:#fff;padding:6px 11px;background:#075c52a3;font-size:14px}
+.scan-track{background:#ecf6eb;padding:12px 21px;display:grid;gap:7px;font-size:14px;color:#177963}
+#scanProgress{display:block;border:0;appearance:none;width:100%;height:8px;border-radius:9px;background:#d7e7da;overflow:hidden}
+#scanProgress::-webkit-progress-bar{background:#d7e7da}
+#scanProgress::-webkit-progress-value{background:#23b891;border-radius:8px;transition:width .16s}
+#scanProgress::-moz-progress-bar{background:#23b891}
+.line-title{font-size:13px;color:#59726b;margin:12px 21px 3px}
+#saleLines{flex:1 1 auto;min-height:70px;overflow:auto;padding:0 15px;scrollbar-width:thin}
+.sale-row{display:grid;grid-template-columns:43px minmax(0,1fr) 45px 78px;align-items:center;gap:9px;padding:8px;border-radius:13px;transition:background-color .25s}
+.sale-row.reading{background:#fff2cd}
+.sale-row.done .scan-qty{background:#d8f4df;color:#0c8867;border-radius:50%;width:23px;height:23px;justify-self:center}
+.sale-row strong{text-align:right}
+.sale-row small,#paper small{display:block;color:#57736d;font-size:13px}
+.sale-row .thumb{width:42px;height:42px}
+.scan-qty{text-align:center;font-size:14px;color:#54776b}
+.pos-bottom{padding:14px 21px 20px;border-top:2px dashed #e8ddc3;background:#fffaf0}
+.offer-row,#methods,#cashRow,#couponForm{display:flex;gap:7px}
+.offer-row button,#methods button,#hundred,#exact,#couponForm button{
+  background:#fffef8;border:2px solid #e8e3d6;color:#455d52;flex:1 1 0;border-radius:12px;
+  display:flex;justify-content:center;align-items:center;gap:5px;height:38px;font-size:14px;white-space:nowrap
+}
+.offer-row svg{width:18px;height:18px}
+.offer-row button[aria-pressed=true]{background:#ffedb1;border-color:#ffbd37;color:#754316}
+#methods button{height:47px;font-size:15px}
+#methods button[aria-pressed=true]{color:#0d7566;border-color:#1ca38a;background:#dbf6e7}
+#methods svg{width:22px;height:22px}
+.figures{margin:12px 0;font-size:14px;line-height:1.55}
+.saving{color:#bc5126}
+.due{font-size:18px;color:#124f43}
+.due strong,.due b:last-child{font-size:30px;color:#0b816d;line-height:1.33;letter-spacing:-.6px}
+.method-label{margin:0 0 8px;font-size:15px}
+.method-label small{color:#607369;font-size:13px}
+#cashRow,#couponForm{margin-top:9px}
+#pos input{min-width:0;border:2px solid #e8e0cf;border-radius:12px;background:white;color:#17473f;font:800 16px Nunito,"Noto Sans TC",sans-serif;padding:6px 10px;user-select:text}
+#cash{width:52%}
+#coupon{width:74%}
+#coupon::placeholder,#cash::placeholder{font-size:14px}
+#payHint,#posError{font-size:13px;margin:9px 0 12px;color:#4a695f}
+#posError{color:#a53b1d;background:#ffe5d6;padding:6px 10px;border-radius:9px;animation:appear .15s}
+#settle:disabled{background:#e3ebde;color:#58766d;box-shadow:none;cursor:default;transform:none}
+#settle{font-size:17px}
+#scanCard{
+  display:flex;align-items:center;gap:13px;position:absolute;left:29px;bottom:29px;
+  background:#fffdf6;border-radius:19px;box-shadow:var(--shadow);padding:12px 18px;
+  animation:appear .22s
+}
+#scanCard strong,#scanCard small{display:block}
+#scanCard small{color:#618078;font-size:13px}
+#scannedPrice{font-size:22px;color:#087766;margin-left:8px}
+#scannedImage>*{animation:appear .22s}
+.bagged,.receipt-top svg{display:grid;place-items:center;border-radius:50%;background:#c6f4d6;color:#0b7f67;width:44px;height:44px;font-size:24px}
+#receipt{
+  position:absolute;inset:0;margin:auto;width:min(386px,92vw);height:fit-content;max-height:92dvh;
+  display:flex;flex-direction:column;background:#fffdf4;border-radius:25px;padding:0 20px 22px;
+  box-shadow:0 6px #e9ceaa,0 0 0 100vmax #1735356b;animation:appear .24s
+}
+.receipt-top{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 0;color:#09856d}
+.receipt-top svg{width:33px;height:33px;padding:5px}
+#paper{overflow:auto;min-height:0;background:#fff;border:1px solid #e4dfd2;padding:18px 20px;
+  border-radius:6px;margin-bottom:18px;scrollbar-width:thin}
+#paper h2{font:700 24px Fredoka;text-align:center;color:#185b50;margin:0 0 6px}
+#paper>small{text-align:center;font-size:12px;line-height:1.7}
+#paper .spread{font-size:15px;margin:6px 0}
+#paper hr{border:0;border-top:2px dashed #e1dfd6;margin:14px 0}
+.barcode{width:63%;height:26px;margin:12px auto;background:repeating-linear-gradient(90deg,#254841 0 2px,white 2px 4px,#254841 4px 5px,white 5px 9px,#254841 9px 13px,white 13px 15px,#254841 15px 16px,white 16px 17px)}
+#history{padding:6px 2px}
+#history .spread{padding-top:8px}
+#history .spread:first-child{font-size:16px;color:#138877}
+@media(min-width:681px) and (max-width:950px){
+  #posBox{width:clamp(342px,49vw,380px)}
+  #scanCard{left:15px;bottom:18px;gap:8px;padding:10px 12px;font-size:14px}
+  #scannedPrice{font-size:18px;margin-left:0}
+}
+@media(max-height:720px){
+  .pos-head{padding:11px 17px}.scan-track{padding:9px 18px}
+  .pos-bottom{padding:10px 17px 15px}.figures{margin:7px 0}.line-title{margin-top:7px}
+  #methods button{height:39px}#settle{padding:9px}
+}
+@media(max-width:950px){
+  .pos-head{padding:9px 14px}.pos-head h1{font-size:18px}
+  .pos-bottom{padding:9px 12px 15px}.figures{margin:6px 0}
+  .line-title{display:none}.scan-track{padding:6px 14px}
+  #saleLines{padding:0 6px;min-height:60px}
+  .sale-row{padding:4px 7px;font-size:14px;gap:5px;grid-template-columns:41px minmax(0,1fr) 40px 72px}
+  #methods button,.offer-row button{height:36px;font-size:13px;gap:2px}
+  .offer-row button svg{display:none}
+  .due strong{font-size:25px}
+}
+@media(max-width:680px){
+  body:has(#pos[open]) .brand,#scanCard{display:none}
+  #posBox{inset:35dvh 2vw 8px;width:auto;border-radius:20px;animation:appear .18s}
+  #pos:has(#tender:not([hidden])) #posBox{top:min(18dvh,max(8px,100dvh - 575px))}
+}
+@media(prefers-reduced-motion:reduce){#posBox,#scanCard,#receipt,#scannedImage>*{animation:none}}

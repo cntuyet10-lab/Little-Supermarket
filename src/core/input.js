@@ -13,7 +13,7 @@ export function controls(canvas,camera,hud,interaction,pick) {
   window.addEventListener('keydown',e=>{
     if(e.repeat) return
     if(hud.paused){
-      if(e.code==='KeyC'&&hud.mode!=='settings') hud.panel.close()
+      if(hud.panel.open&&e.code==='KeyC'&&hud.mode!=='settings') hud.panel.close()
       return
     }
     if(e.ctrlKey||e.metaKey||e.altKey) return
@@ -42,7 +42,7 @@ export function controls(canvas,camera,hud,interaction,pick) {
   }
   canvas.onlostpointercapture=()=>drag=null
   canvas.onwheel=e=>{
-    if(performance.now()-wheel>125){
+    if(!hud.paused&&performance.now()-wheel>125){
       wheel=performance.now()
       interaction.cycle(Math.sign(e.deltaY))
       hud.prompt()

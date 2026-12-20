@@ -46,7 +46,7 @@
       <div class="total">商品總額<strong aria-live="polite" id="total"></strong></div>
       <p id="hint"></p>
       <button class="primary big" id="continue">繼續購物</button>
-      <button class="primary big" id="pay">確認結帳</button>
+      <button class="primary big" id="pay">開始結帳</button>
     </section>
     <section id="options">
       <label>音效<input type="checkbox" id="sound" checked></label>
@@ -54,8 +54,72 @@
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
       <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。</p>
       <button class="primary big" id="resume">繼續購物</button>
+      <details id="sales"><summary>本次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
     </section>
+  </dialog>
+  <dialog id="pos" aria-labelledby="posTitle">
+    <div id="scanCard">
+      <span id="scannedImage"></span>
+      <div><small id="scanLabel"></small><strong id="scannedName"></strong></div>
+      <b id="scannedPrice"></b>
+    </div>
+    <div id="posBox">
+      <div class="pos-head">
+        <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 9v6m3-6v6m4-6v6m3-6v6"/></svg>
+        <h1 id="posTitle">自助結帳</h1>
+        <span id="lane"></span>
+        <button id="cancelSale">取消結帳</button>
+      </div>
+      <div class="scan-track">
+        <div class="spread"><b id="scanStage"></b><span id="progressText"></span></div>
+        <progress id="scanProgress" value="0" max="1" aria-label="商品掃描進度"></progress>
+      </div>
+      <div class="line-title spread"><span>商品明細</span><span>小計</span></div>
+      <div id="saleLines" tabindex="0" aria-label="結帳品項"></div>
+      <div class="pos-bottom">
+        <section id="saleDiscount" hidden>
+          <div class="offer-row" role="group" aria-label="折扣擇一">
+            <button data-offer="none">原價</button><button data-offer="percent">9 折</button>
+            <button data-offer="fixed">折 NT$20</button>
+            <button data-offer="coupon"><svg viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M9 6v2m0 3v2m0 3v2"/></svg>優惠券</button>
+          </div>
+          <form id="couponForm" hidden autocomplete="off">
+            <input id="coupon" type="text" aria-label="優惠碼" placeholder="輸入 LITTLE30 折 NT$30" maxlength="16" spellcheck="false">
+            <button>套用</button>
+          </form>
+        </section>
+        <div class="figures">
+          <div class="spread"><span id="grossLabel">商品原價</span><span id="gross"></span></div>
+          <div class="spread saving"><span id="savingsLabel">折扣金額</span><span id="savings"></span></div>
+          <div class="spread due"><b>應付金額</b><strong id="due"></strong></div>
+        </div>
+        <section id="tender" hidden>
+          <div class="spread method-label"><b>付款方式</b><small id="available"></small></div>
+          <div id="methods" role="group" aria-label="付款方式">
+            <button data-method="cash"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 11v2m12-2v2"/></svg>現金</button>
+            <button data-method="card"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 15h4"/></svg>信用卡</button>
+            <button data-method="digital"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2m-4-8 2 2 4-4"/></svg>行動支付</button>
+          </div>
+          <div id="cashRow">
+            <input id="cash" type="text" inputmode="numeric" aria-label="交付現金金額" autocomplete="off" placeholder="交付現金 NT$" maxlength="7">
+            <button id="exact">剛好</button>
+            <button id="hundred">+100</button>
+          </div>
+          <div id="payHint"></div>
+        </section>
+        <div id="posError" role="alert" hidden></div>
+        <button class="primary big" id="settle" disabled>掃描中…</button>
+      </div>
+    </div>
+    <article id="receipt" hidden aria-labelledby="receiptTitle">
+      <div class="receipt-top">
+        <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+        <h1 id="receiptTitle">付款成功</h1>
+      </div>
+      <div id="paper" tabindex="0"></div>
+      <button class="primary big" id="endSale">關閉收據，繼續購物</button>
+    </article>
   </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>

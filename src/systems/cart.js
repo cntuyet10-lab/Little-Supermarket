@@ -37,9 +37,9 @@ export class Cart {
     for(const [p,q] of this.items) this.stock.restore(p,q)
     this.items.clear()
   }
-  checkout() {
-    if (!this.count) return false
-    this.balance-=this.total
+  checkout(due=this.total) {
+    if (!this.count||!Number.isSafeInteger(due)||due<0||due>this.total||due>this.balance) return false
+    this.balance-=due
     // Reserved units have already left the shelf. Only cancelled units return.
     this.items.clear()
     return true
