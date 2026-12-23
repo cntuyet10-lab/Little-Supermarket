@@ -15,6 +15,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
   hud.cloud=new Cloud(hud,slot,layout)
   const traffic=new Traffic(scene,player.model,fixtures)
   const business=hud.business=new Business(hud.cart,hud.checkout.pos,clock,msg=>hud.toast(msg))
+  business.onDeparture=task=>traffic.depart(task)
   hud.office=new Office(hud,business)
   business.onBreak=()=>{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -72,6 +73,8 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     hud.interaction.options=[]
   }
   hud.designer=new Designer(hud,layout,()=>{
+    business.service=null
+    hud.checkout.waitingFor=null
     traffic.relayout()
     const {x,z}=player.node.position
     locate([x,z,trolley.angle,camera.yaw,camera.pitch])
@@ -80,6 +83,8 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     if(!warning)hud.toast('已套用佈局，商品與動線同步更新')
   })
   function enter(data,playing,mode){
+    if(mode!==business.mode)business.service=null
+    hud.checkout.waitingFor=null
     business.mode=mode
     if(data){
       restore(business,data)
@@ -94,7 +99,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     replace=!playing&&!data
     if(replace)hud.cloud.stop()
     active=true
-    business.serveQueue()
+    register.staff(business,null,0)
     hud.sync()
     hud.refresh(true)
     if(mode==='cashier')hud.checkout.serve()
@@ -110,7 +115,15 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
       hud.sync()
       hud.refresh()
     }else if(timer>=5)hud.save()
-    traffic.root.visible=!hud.checkout.open
-    if(traffic.root.visible)traffic.update(business,dt,time)
+    traffic.root.visible=business.mode==='shopper'
+    if(traffic.root.visible){
+      traffic.update(business,dt,time)
+      if(business.serveQueue(dt,traffic.arrived)){
+        hud.sync()
+        hud.refresh()
+      }
+      hud.checkout.continueQueue()
+      register.staff(business,hud.interaction.counter,time)
+    }
   }
 }

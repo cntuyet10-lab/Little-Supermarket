@@ -1,5 +1,9 @@
 import {Layout} from '../src/world/layout.js'
-import {aisles} from '../src/world/traffic.js'
+import {aisles,Traffic} from '../src/world/traffic.js'
+import {makeShopper} from '../src/player/model.js'
+import {Business} from '../src/systems/business.js'
+import {Checkout} from '../src/systems/checkout.js'
+import {GameClock} from '../src/systems/clock.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Vector3,Scene} from 'three'
@@ -237,6 +241,49 @@ test('all NPC picking routes connect entrance to product and register via free a
     }
   }
 })
+test('clerks stay on rotated registers and scan a real NPC basket before the shopper walks out',()=>withCanvas(()=>{
+  const scene=new Scene(),model=makeShopper()
+  const racks=buildStore(scene,{obstacle(){}})
+  const view=new RegisterView(racks,model)
+  const layout=new Layout(racks)
+  const edit=structuredClone(layout.defaults)
+  edit[5][2]=90
+  assert.equal(layout.apply(edit),'')
+  const traffic=new Traffic(scene,model,racks)
+  const cart=new Cart()
+  const b=new Business(cart,new Checkout(cart),new GameClock())
+  b.mode='shopper'
+  b.onDeparture=task=>traffic.depart(task)
+  view.staff(b,null,0)
+  for(const [lane,{clerk}] of view.displays){
+    assert.equal(clerk.root.parent,lane)
+    assert.ok(clerk.root.visible)
+  }
+  cart.add(products.milk)
+  b.pos.start(2)
+  let scanned=false,exited=false
+  for(let i=1;i<=790;i++){
+    if(i%100===0)b.step()
+    traffic.update(b,.05,i*.05)
+    b.serveQueue(.05,traffic.arrived)
+    view.staff(b,null,i*.05)
+    if(view.background.beam.visible&&view.background.moving.parent){
+      assert.equal(view.background.moving.parent.userData.checkout,1)
+      assert.equal(b.pos.stats.transactions,0)
+      scanned=true
+    }
+    const npc=traffic.pool.get(0)
+    if(npc?.leaving&&npc.bag.visible&&npc.route.length)exited=true
+  }
+  assert.ok(scanned&&exited)
+  assert.equal(b.pos.stats.transactions,1)
+  assert.equal(b.pos.receipts[0].lane,1)
+  assert.equal(cart.count,1)
+  assert.ok(b.pos.active)
+  b.mode='cashier'
+  view.staff(b,null,30)
+  for(const {clerk} of view.displays.values())assert.equal(clerk.root.visible,false)
+}))
 test('layout moves store, refrigerated stock, shopping constraints and Rapier together',async()=>{
   const physics=await Physics.create()
   const objects=withCanvas(()=>buildStore(new Scene(),physics))

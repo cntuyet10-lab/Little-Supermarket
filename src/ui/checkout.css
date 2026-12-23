@@ -115,3 +115,18 @@ body:has(#pos[open]) :is(.status,#near,#toast,#help,#stick){display:none}
 #shiftInfo small{display:block;margin-top:4px;font-size:13px}
 #paySlip{border-radius:13px;background:#ffedb1;color:#6c450a;padding:10px;text-align:center;font-size:15px;margin:0 0 12px;animation:appear .22s}
 @media(max-width:800px),(max-height:680px){#shiftInfo{padding:6px 12px;font-size:14px}#shiftInfo small{font-size:12px}}
+#greeting{background:#fff0c9;color:#744c19;font-size:14px;font-weight:800;padding:10px 20px}
+#paySlip{white-space:pre-line;line-height:1.6}
+#stampCard{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 15px;margin:12px 0 4px;border-radius:17px;background:linear-gradient(115deg,#fff1c8,#ffebad);color:#724814;border:1px solid #f9d788}
+#stampCard small{display:block;font-size:12px;line-height:1.5;margin-top:2px}
+#stamps{display:flex;gap:4px}
+#stamps span{display:grid;place-items:center;width:31px;height:31px;border:2px dashed #dfbc75;color:#b08231;font:800 15px Nunito,sans-serif;border-radius:50%;background:#fff8e5}
+#stamps .earned{background:#0d907b;color:white;border:2px solid #087968;font-size:19px}
+#stamps .pending{background:white;color:#148675;border-color:#25a797;font-size:19px}
+@media(max-width:480px),(max-height:680px){
+  #greeting{font-size:12px;padding:6px 12px}
+  #stampCard{padding:9px}
+  #stamps span{width:25px;height:25px}
+  #pos .pos-head{gap:5px;padding:11px}
+  #pos .pos-head h1{font-size:17px}
+}

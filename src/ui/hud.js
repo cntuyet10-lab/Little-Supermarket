@@ -1,5 +1,7 @@
 import {money} from '../systems/products.js'
 import {thumbnail,CartView} from './cart-view.js'
+import {stampGoal,stampPrize} from '../systems/business.js'
+import {clerks} from '../world/clerk.js'
 import notices from '../../THIRD_PARTY_NOTICES.txt?raw'
 const el=id=>document.getElementById(id)
 export class HUD {
@@ -58,21 +60,44 @@ export class HUD {
   prompt() {
     const {product,atTill,options}=this.interaction
     const left=product?this.cart.stock.left(product):0
-    const key=[product?.id,atTill,left,options.length].join('/')
+    const lane=this.interaction.counter?.userData.checkout
+    const clerk=clerks[lane]?.name
+    const busy=atTill&&this.business?.service?.lane===lane
+    const queued=atTill&&this.checkout?.waitingFor===this.interaction.counter
+    const key=[product?.id,lane,busy,queued,left,options.length].join('/')
     if (key===this.last) return
     this.last=key
     el('near').hidden=!product&&!atTill
     el('preview').replaceChildren()
     if(product)el('preview').append(thumbnail(product))
-    el('action').textContent=product?product.name:'收銀台 0'+(this.interaction.counter?.userData.checkout??'')
-    el('remaining').textContent=product?product.category+' · '+(left?'庫存 '+left+' 件':'已售完'):this.cart.count+' 件商品'
+    el('action').textContent=product?product.name:'收銀員 '+clerk+' · 0'+lane
+    el('remaining').textContent=product?product.category+' · '+(left?'庫存 '+left+' 件':'已售完'):
+      queued?'下一位是你，請稍候':busy?'正在服務其他顧客':this.cart.count+' 件商品'
     el('amount').textContent=money(product?product.price:this.cart.total)
     el('pick').setAttribute('aria-label',atTill?'收銀台，按 E 前往結帳':product?
       product.name+'，'+money(product.price)+'，庫存 '+left+' 件，'+(left?'按 E 加入購物車':'已售完'):'')
-    el('verb').textContent=atTill?'前往結帳':left?'加入購物車':'已售完'
+    el('verb').textContent=atTill?(queued?'排隊中':busy?'排隊結帳':'請店員結帳'):left?'加入購物車':'已售完'
     el('pick').classList.toggle('empty',!!product&&!left)
     el('pick').title=atTill?'按 E 前往結帳':left?'按 E 加入購物車':'已售完'
     el('prev').hidden=el('next').hidden=options.length<2
+  }
+  stampCard(){
+    const paid=this.business.stamps
+    const pending=[...this.cart.items.keys()].filter(p=>!paid.has(p.id))
+    const count=Math.min(paid.size,stampGoal)
+    const complete=count===stampGoal
+    el('stampTitle').textContent='今日集章　'+count+' / '+stampGoal
+    el('stampHint').textContent=complete?'已集滿，明天再來！':
+      '實付買滿 '+stampGoal+' 種，獎勵 '+money(stampPrize)+(pending.length?' · 待結 '+pending.length+' 種':'')
+    const marks=Array.from({length:stampGoal},(_,i)=>{
+      const mark=document.createElement('span')
+      const next=pending[i-count]
+      mark.className=i<count?'earned':next?'pending':''
+      mark.textContent=i<count?'★':next?'☆':i+1
+      if(next)mark.title=next.name
+      return mark
+    })
+    el('stamps').replaceChildren(...marks)
   }
   open(mode) {
     this.onPause()
@@ -106,6 +131,7 @@ export class HUD {
     el('clear').hidden=!cart.count
     el('total').textContent=money(cart.total)
     this.view.render()
+    if(this.business)this.stampCard()
     this.save?.()
     if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       el('count').animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:340})
@@ -113,6 +139,6 @@ export class HUD {
     const ready=this.interaction.atTill && cart.count
     el('pay').hidden=!ready
     el('continue').hidden=!!ready
-    el('hint').textContent=ready?'開始掃描後可選擇折扣和付款方式。':cart.count?'到側邊走道的收銀台按 E 結帳。':'面向貨架，按 E 加入商品。'
+    el('hint').textContent=ready?'店員掃描後，可選擇折扣和付款方式。':cart.count?'靠近任一收銀台，按 E 請店員結帳。':'面向貨架，按 E 加入商品。'
   }
 }

@@ -101,7 +101,8 @@ export class Office {
     c.append(node('h3','賣場顧客'))
     if(b.mode==='shopper')c.append(node('p','店員自動服務其他顧客，你只需要結自己的帳。'))
     for(const g of s.people){
-      const phase={pick:'挑選中',walk:'前往櫃台',wait:'排隊中，還能等 '+(g.at-s.tick)+' 分鐘'}[g.phase]
+      const phase={pick:'挑選中',walk:'前往櫃台',wait:b.mode==='shopper'?
+        (g===b.service?.guest?'店員結帳中':'等待店員'):'排隊中，還能等 '+(g.at-s.tick)+' 分鐘'}[g.phase]
       c.append(row(guestAt(g.serial).name+' · '+g.kind,products[g.id].name+' × '+g.qty+' · '+phase))
     }
     if(!this.hud.menu.open)c.append(action('設計賣場佈局',()=>{this.dialog.close();this.hud.designer.show()}))

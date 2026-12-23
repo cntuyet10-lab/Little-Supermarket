@@ -2,6 +2,8 @@ import {tenderFor,guestAt,wage,penalty} from '../systems/cashier.js'
 import {money} from '../systems/products.js'
 import {Checkout,methods,offers} from '../systems/checkout.js'
 import {thumbnail} from './cart-view.js'
+import {stampGoal,stampPrize} from '../systems/business.js'
+import {clerks} from '../world/clerk.js'
 
 const el=id=>document.getElementById(id)
 const two=n=>String(n).padStart(2,'0')
@@ -51,6 +53,15 @@ export class CheckoutView {
     el('sales').ontoggle=()=>this.history()
   }
   get open(){return this.dialog.open}
+  continueQueue(){
+    const counter=this.waitingFor
+    if(!counter)return
+    if(this.hud.interaction.counter!==counter||!this.hud.cart.count)this.waitingFor=null
+    else if(this.hud.business.service?.lane!==counter.userData.checkout){
+      this.waitingFor=null
+      this.start(counter)
+    }
+  }
   serve(){
     if(this.hud.paused||this.hud.business.mode!=='cashier')return
     const counter=this.register.displays.keys().next().value
@@ -62,6 +73,12 @@ export class CheckoutView {
     const {hud,pos}=this
     if(this.open||!counter)return
     const lane=counter.userData.checkout
+    if(!guest&&hud.cart.count&&hud.business.service?.lane===lane){
+      if(hud.panel.open)hud.panel.close()
+      this.waitingFor=counter
+      hud.last=null
+      return hud.toast('下一位就是你！留在櫃檯旁，店員會接著幫你結帳')
+    }
     if(!pos.start(lane,guest??hud.cart)){
       guest?.clear()
       return hud.toast('購物車是空的，請先挑選商品')
@@ -76,7 +93,10 @@ export class CheckoutView {
       this.staffBalance()
     }
     this.awaitingScan=this.scanning=false
-    el('posTitle').textContent=guest?'我是收銀員':'自助結帳'
+    this.clerk=clerks[lane].name
+    el('posTitle').textContent=guest?'我是收銀員':this.clerk+' 幫你結帳'
+    el('greeting').hidden=!!guest
+    el('greeting').textContent='歡迎光臨！我來幫你掃描這 '+pos.count+' 件商品。'
     el('cancelSale').textContent=guest?'休息換班':'取消結帳'
     el('endSale').textContent=guest?'休息換班':'關閉收據，繼續購物'
     el('nextGuest').hidden=!guest
@@ -125,7 +145,7 @@ export class CheckoutView {
       el('settle').disabled=false
       el('settle').textContent='E　掃描'+p.name
     }
-    el('scanLabel').textContent=this.cashier?'下一件商品':'正在掃描'
+    el('scanLabel').textContent=this.cashier?'下一件商品':this.clerk+' 正在掃描'
     el('scannedName').textContent=p.name
     el('scannedPrice').textContent=money(p.price)
     el('scannedImage').replaceChildren(thumbnail(p))
@@ -205,7 +225,8 @@ export class CheckoutView {
     if(!el('tender').hidden){
       this.register.finish(due)
       el('scannedPrice').textContent=money(due)
-      el('settle').textContent=({cash:'確認收款',card:'確認刷卡',digital:'確認行動支付'})[this.method]+'　'+money(due)
+      el('greeting').textContent='已幫你裝袋囉！共 '+money(due)+'，請選擇付款方式。'
+      el('settle').textContent=({cash:'支付現金',card:'確認刷卡',digital:'確認行動支付'})[this.method]+'　'+money(due)
       this.hint()
     }
   }
@@ -291,7 +312,7 @@ export class CheckoutView {
     this.hud.sync()
     this.register.paid(result.sale.due)
     this.hud.refresh(true)
-    this.hud.chime(this.cashier&&shop.today.combo>=2?'combo':'paid')
+    this.hud.chime((this.cashier&&shop.today.combo>=2)||this.hud.business.prizeSale===result.sale.id?'combo':'paid')
     this.receipt(result.sale)
     if(el('sales').open)this.history()
   }
@@ -302,6 +323,15 @@ export class CheckoutView {
       const combo=this.hud.business.s.today.combo
       el('paySlip').hidden=false
       el('paySlip').textContent=(combo>1?combo+' 連擊 · ':'服務 ')+sale.guest+'　+'+money(sale.reward)+'　錢包 '+money(this.hud.cart.balance)
+    }else{
+      const won=this.hud.business.prizeSale===sale.id
+      const stamps=Math.min(stampGoal,this.hud.business.stamps.size)
+      el('paySlip').hidden=false
+      el('paySlip').textContent=this.clerk+'　'+(sale.change?'找你 '+money(sale.change)+'，請收好！':'謝謝光臨！')+
+        (won?'\n集滿 '+stampGoal+' 章！錢包 +'+money(stampPrize):'\n今日集章 '+stamps+' / '+stampGoal)
+      if(won&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+        el('paySlip').animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:470})
+      }
     }
     const paper=el('paper')
     const {transactions,revenue,items}=this.pos.stats
@@ -330,7 +360,7 @@ export class CheckoutView {
       ...(this.pos.served||this.pos.deductions?[pair('收銀獎勵 +'+money(this.pos.served*wage),'找錯扣款 −'+money(this.pos.deductions))]:[]),
       ...this.pos.receipts.reverse().map(s=>{
         const detail=node('details','')
-        const role=({cashier:'收銀',staff:'支援',kiosk:'分流',shopper:'購物'})[s.role]
+        const role=({cashier:'收銀',staff:'店員代結',kiosk:'分流',shopper:'購物'})[s.role]
         detail.append(node('summary',s.date+' '+s.time+' '+role+' · '+methods[s.method]+' · '+s.count+' 件　'+money(s.due)),
           node('small',s.id+(s.guest?' · '+s.guest:'')))
         for(const item of s.lines)detail.append(pair(item.name+' '+money(item.unit)+' × '+item.qty,money(item.subtotal)))

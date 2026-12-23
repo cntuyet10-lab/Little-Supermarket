@@ -3,6 +3,7 @@ import {Cart} from './cart.js'
 import {guestAt,guestOrder,guests} from './cashier.js'
 
 export const goods=Object.values(products)
+export const stampGoal=3,stampPrize=25
 export const events=['社區採買日','親子野餐日','貨運塞車','限時搶購日']
 export const zones=['蔬果入口','零食走道','冷藏區']
 export const rates=[80,90,100,110,120]
@@ -44,6 +45,23 @@ export class Business {
   get peak(){return [11,12,17,18,19].includes(this.clock.hour)}
   get level(){return 1+Number(this.pos.stats.transactions>=3)+Number(this.day>=2&&this.pos.stats.transactions>=7)+Number(this.day>=4&&this.pos.stats.transactions>=15)}
   get waiting(){return this.s.people.filter(g=>g.phase==='wait')}
+  get guestLane(){
+    if(this.service)return this.service.lane
+    if(this.pos.lane)return this.pos.lane===2?1:2
+    const first=this.s.people.find(g=>g.phase!=='pick')
+    return (first?.serial??0)%2+1
+  }
+  get stamps(){return this.stampsToday()}
+  stampsToday(before=null){
+    // Today's paid receipts are the source of truth, including after a reload.
+    const ids=new Set()
+    const count=this.s.today.served
+    if(count)for(const sale of this.pos.receipts.slice(-count)){
+      if(sale===before)break
+      if(sale.role==='shopper'&&sale.due>0)for(const line of sale.lines)ids.add(line.id)
+    }
+    return ids
+  }
   get satisfaction(){
     const s=this.s,d=s.today
     return limit(Math.round(65+s.clean*.3+(s.assets.lights?5:0)-d.lost*4-(s.jam?8:0)),0,100)
@@ -140,6 +158,13 @@ export class Business {
   record(sale){
     const s=this.s,d=s.today
     d.served++
+    if(sale.role==='shopper'&&sale.due>0){
+      const previous=this.stampsToday(sale)
+      if(previous.size<stampGoal&&this.stamps.size>=stampGoal){
+        this.cart.balance+=stampPrize
+        this.prizeSale=sale.id
+      }
+    }
     d.revenue+=sale.due
     d.units+=sale.count
     s.cash+=sale.due
@@ -226,7 +251,7 @@ export class Business {
     if(!pool.length||s.people.length>=6){s.today.lost++;return}
     const id=pool[(serial*47+this.day*23+11)%pool.length]
     s.people.push({serial,id,qty:bulk?2:1,kind:hurry?'趕時間':bulk?'搶購':'一般',
-      phase:'pick',at:s.tick+4})
+      phase:'pick',at:s.tick+(this.mode==='shopper'?2:4)})
   }
   release(g){
     if(g.phase!=='pick')this.stock.restore(products[g.id],g.qty)
@@ -241,9 +266,23 @@ export class Business {
     guest.guest=guestAt(g.serial)
     return guest
   }
-  serveQueue(){
-    if(this.mode!=='shopper')return
-    for(const guest of this.waiting)this.pos.assist(this.takeGuest(),'staff',this.clock.date)
+  serveQueue(dt,arrived){
+    const guest=this.s.people.find(g=>g.phase==='wait')
+    if(this.mode!=='shopper'||!guest){
+      this.service=null
+      return false
+    }
+    if(!arrived)return false
+    // Keep the reservation on the guest while scanning. Reloading restarts the
+    // animation without charging, removing the goods or creating another cart.
+    this.service??={guest,lane:this.guestLane,elapsed:0,duration:2+guest.qty*1.3}
+    const task=this.service
+    task.elapsed+=dt
+    if(task.elapsed<task.duration)return false
+    this.service=null
+    const paid=this.pos.assist(this.takeGuest(),'staff',this.clock.date,task.lane)
+    if(paid)this.onDeparture?.(task)
+    return true
   }
   step(){
     const s=this.s
@@ -256,7 +295,7 @@ export class Business {
         g.qty=Math.min(g.qty,this.stock.left(p))
         for(let i=0;i<g.qty;i++)this.stock.reserve(p)
         g.phase='walk'
-        g.at=s.tick+4
+        g.at=s.tick+(this.mode==='shopper'?2:4)
       }else if(g.phase==='walk'){
         g.phase='wait'
         g.at=s.tick+(g.kind==='趕時間'?6:13)+Math.floor(this.satisfaction/25)
@@ -272,7 +311,8 @@ export class Business {
     }
     if(s.tick>=s.nextArrival){
       this.arrive()
-      s.nextArrival=s.tick+Math.max(3,(this.peak?6:13)-(s.assets.brand?2:0)+(s.clean<35?3:0))
+      const interval=this.mode==='shopper'?(this.peak?4:7):(this.peak?6:13)
+      s.nextArrival=s.tick+Math.max(3,interval-(s.assets.brand?2:0)+(s.clean<35?3:0))
     }
     if(this.working('packer')&&s.tick%6===0){
       for(const p of goods)this.restock(p)
@@ -281,7 +321,7 @@ export class Business {
       if(Object.keys(items).length)this.notify('理貨員 · '+this.order(items))
     }
     if(!this.waiting.length)return
-    if(this.mode==='shopper')return this.serveQueue()
+    if(this.mode==='shopper')return
     if(this.pos.active)return
     const clerk=this.working('clerk')&&s.tick%2===0
     if(clerk||(s.assets.kiosk&&!s.jam&&s.tick%3===0)){
@@ -317,6 +357,7 @@ export class Business {
     }
   }
   closeDay(){
+    this.service=null
     const s=this.s,d=s.today
     for(const g of [...s.people]){this.release(g);d.lost++}
     s.reports.push(d)

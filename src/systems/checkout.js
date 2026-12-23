@@ -45,15 +45,16 @@ export class Checkout {
     this.#deductions=deductions
   }
   // Staff and kiosks use the same scan, payment and receipt pipeline.
-  assist(customer,role,date){
+  assist(customer,role,date,lane=2){
+    if(![1,2].includes(lane))return false
     if(this.active){
-      // The staffed lane can settle while the player uses self checkout.
+      // The other register shares the ledger but has its own scanner.
       const second=new Checkout(this.cart)
       second.#sales=this.#sales
       second.onSale=this.onSale
-      return second.assist(customer,role,date)
+      return second.assist(customer,role,date,lane)
     }
-    if(!['staff','kiosk'].includes(role)||!this.start(2,customer))return false
+    if(!['staff','kiosk'].includes(role)||!this.start(lane,customer))return false
     while(!this.ready)this.scan()
     this.#session.assist=role
     const result=this.pay('digital',null,date)
@@ -61,6 +62,7 @@ export class Checkout {
     return !!result.sale
   }
   get active(){return !!this.#session}
+  get lane(){return this.#session?.lane}
   get stats(){
     return this.#sales.reduce((stats,sale)=>{
       stats.revenue+=sale.due

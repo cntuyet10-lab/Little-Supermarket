@@ -2,7 +2,8 @@ import * as T from 'three'
 import {group,box,tube,face,flat,art,shadow} from './shapes.js'
 import {fruit,product} from './packaging.js'
 import {Shift} from './shift.js'
-import {money} from '../systems/products.js'
+import {Clerk,clerks} from './clerk.js'
+import {products,money} from '../systems/products.js'
 
 const ink=0x233f45,light=0xeffdf1,silver=0x9ababe,accent=0xffb52d
 
@@ -73,7 +74,9 @@ function laneSign(counter){
   const sign=art('pay'+lane,480,160,c=>{
     c.fillStyle='#178e7b';c.fillRect(0,0,480,160)
     c.fillStyle='white';c.font='900 83px "Noto Sans TC", sans-serif'
-    c.textAlign='center';c.fillText('0'+lane+' 收銀台',240,112)
+    c.textAlign='center';c.fillText('0'+lane+' 收銀台',240,89)
+    c.font='900 43px "Noto Sans TC", sans-serif'
+    c.fillStyle='#ffec93';c.fillText(clerks[lane].name+' · 服務中',240,142)
   })
   tube(g,0x178e7b,-1.115,1.91,-.471,.055,1.68)
   box(g,0x178e7b,-1.115,2.71,-.471,.99,.486,.116,.063)
@@ -98,9 +101,40 @@ function monitor(){
   }}
 }
 
+class Conveyor {
+  constructor(){
+    this.moving=group(null)
+    this.beam=box(this.moving,flat(0xff484e),-.035,1.28,.084,.014,.013,.48)
+    this.item=group(this.moving)
+    this.contact=shadow(this.moving,0,1.144,.082,.41,.39)
+  }
+  load(p){
+    this.item.clear()
+    this.item.visible=true
+    if(p.type==='fruit')fruit(this.item,p,0,p.id==='melon'?.15:.117,0,0)
+    else product(this.item,p,0,0,0)
+    this.move(0)
+  }
+  move(t){
+    this.progress=t
+    const item=this.item
+    const u=Math.max(0,(t-.5)*2)
+    // Clear the terminal and bag rim, then drop vertically into the open bag.
+    const lift=u?Math.sin(Math.PI*u)*.68:0
+    const x=-.035+(t<.5?(t-.5)*2.01:Math.min(1,u*1.45)*1.006)
+    item.position.set(x,1.142+lift,.083)
+    item.rotation.set(0,Math.sin(t*Math.PI)*.39,-u*.2)
+    this.beam.visible=t>.425&&t<.57
+    this.beam.position.y=1.18+.23*Math.max(0,(t-.425)/.145)
+    this.contact.position.x=x
+    this.contact.visible=t<.63
+  }
+}
+
 // Runtime objects mount after batching. They live on the selected physical counter.
-export class RegisterView {
+export class RegisterView extends Conveyor {
   constructor(fixtures,model){
+    super()
     if(model)this.shift=new Shift(model)
     this.camera=new T.PerspectiveCamera(44,1,.05,48)
     this.displays=new Map()
@@ -108,16 +142,61 @@ export class RegisterView {
       if(!node.userData.checkout)continue
       const display=monitor()
       display.sign=laneSign(node)
+      if(model)display.clerk=new Clerk(node,model)
       face(node,display.material,.459,1.68,-.257,.677,.376)
       display.write('歡迎光臨','Little')
       this.displays.set(node,display)
     }
-    this.moving=group(null)
-    this.beam=box(this.moving,flat(0xff484e),-.035,1.28,.084,.014,.013,.48)
-    this.item=group(this.moving)
-    this.contact=shadow(this.moving,0,1.144,.082,.41,.39)
+    this.background=new Conveyor()
+  }
+  // Animate the other lane from the real customer's reserved SKU and quantity.
+  staff(business,near,time){
+    const task=business.service
+    const belt=this.background
+    for(const [counter,display] of this.displays){
+      const clerk=display.clerk
+      const lane=counter.userData.checkout
+      clerk.root.visible=business.mode==='shopper'
+      if(!clerk.root.visible)continue
+      const playerHere=this.counter===counter
+      let scan=playerHere?this.progress:null
+      if(task?.lane===lane&&!playerHere){
+        const p=products[task.guest.id]
+        const position=Math.max(0,(task.elapsed-.25)/1.3)
+        const unit=Math.floor(position)
+        if(this.task!==task||this.unit!==unit){
+          this.task=task
+          this.unit=unit
+          this.read=false
+          counter.add(belt.moving)
+          if(unit<task.guest.qty){
+            belt.load(p)
+            display.write('商品掃描中',money(p.price*unit))
+          }else{
+            belt.moving.visible=false
+            display.write('行動支付',money(p.price*task.guest.qty))
+          }
+        }
+        if(unit<task.guest.qty){
+          scan=position-unit
+          belt.moving.visible=true
+          belt.move(scan)
+          if(!this.read&&scan>=.5){
+            this.read=true
+            display.write(p.name,money(p.price*(unit+1)))
+          }
+        }
+      }else if(belt.moving.parent===counter){
+        belt.moving.removeFromParent()
+        if(!playerHere)display.write('歡迎光臨','Little')
+      }
+      clerk.animate(time,scan,near===counter&&!playerHere&&task?.lane!==lane,playerHere&&this.thanks)
+    }
+    if(!task)belt.moving.removeFromParent()
   }
   begin(counter,cashier=false) {
+    this.thanks=false
+    this.progress=null
     this.staffed=cashier
     if(cashier)counter.add(this.shift.root)
     this.counter=counter
@@ -137,41 +216,22 @@ export class RegisterView {
     const width=narrow?w:Math.max(1,w-drawer.width-40)
     const height=narrow?h*.36:h
     const cam=this.camera
-    const fov=2*Math.atan(Math.max(1.36,(this.staffed?2.29:1.83)*height/width)/3.25*h/height)
+    const fov=2*Math.atan(Math.max(1.36,2.29*height/width)/3.25*h/height)
     cam.fov=T.MathUtils.radToDeg(fov)
     cam.aspect=w/h
     const target=this.counter.localToWorld(new T.Vector3(0,this.staffed?1.14:1.27,.034))
-    cam.position.copy(this.counter.localToWorld(new T.Vector3(-.61,3.45,2.37)))
+    cam.position.copy(this.counter.localToWorld(new T.Vector3(-.61,this.staffed?3.45:2.91,2.37)))
     cam.lookAt(target)
     cam.setViewOffset(w,h,(w-width)/2,(h-height)/2,w,h)
     cam.updateProjectionMatrix()
   }
-  load(p){
-    this.item.clear()
-    this.item.visible=true
-    if(p.type==='fruit')fruit(this.item,p,0,p.id==='melon'?.15:.117,0,0)
-    else product(this.item,p,0,0,0)
-    this.move(0)
-  }
-  move(t){
-    const item=this.item
-    const u=Math.max(0,(t-.5)*2)
-    // Clear the terminal and bag rim, then drop vertically into the open bag.
-    const lift=u?Math.sin(Math.PI*u)*.68:0
-    const x=-.035+(t<.5?(t-.5)*2.01:Math.min(1,u*1.45)*1.006)
-    item.position.set(x,1.142+lift,.083)
-    item.rotation.set(0,Math.sin(t*Math.PI)*.39,-u*.2)
-    this.beam.visible=t>.425&&t<.57
-    this.beam.position.y=1.18+.23*Math.max(0,(t-.425)/.145)
-    this.contact.position.x=x
-    this.contact.visible=t<.63
-  }
   scanned(p,total) {this.screen.write(p.name,money(total))}
   finish(due){
+    this.progress=null
     this.item.visible=this.beam.visible=this.contact.visible=false
     this.screen.write('應付金額',money(due))
   }
-  paid(amount){ this.screen.write('付款成功',money(amount)) }
+  paid(amount){ this.thanks=true;this.screen.write('付款成功',money(amount)) }
   end(){
     this.shift?.root.removeFromParent()
     this.staffed=false

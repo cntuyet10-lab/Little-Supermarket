@@ -195,6 +195,10 @@
   <dialog id="panel" aria-labelledby="panelTitle">
     <div class="title"><h1 id="panelTitle"></h1><b id="pieces"></b><button class="close" aria-label="關閉">×</button></div>
     <section id="basket">
+      <section id="stampCard" aria-label="今日集章">
+        <div><b id="stampTitle"></b><small id="stampHint"></small></div>
+        <div id="stamps"></div>
+      </section>
       <div id="items"></div>
       <div class="cart-actions"><span id="types"></span><button id="clear">清空購物車</button></div>
       <div class="total">商品總額<strong aria-live="polite" id="total"></strong></div>
@@ -210,7 +214,7 @@
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
-      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 回到身分選擇，按 B 設計佈局。收銀時按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 請店員結帳。每日實付購入 3 種商品，集章獎勵 25 元。按 R 回到身分選擇，按 B 設計佈局。收銀時按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
       <button class="primary big" id="resume">繼續購物</button>
       <details id="sales"><summary>歷次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
@@ -225,10 +229,11 @@
     <div id="posBox">
       <div class="pos-head">
         <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 9v6m3-6v6m4-6v6m3-6v6"/></svg>
-        <h1 id="posTitle">自助結帳</h1>
+        <h1 id="posTitle">店員結帳</h1>
         <span id="lane"></span>
         <button id="cancelSale">取消結帳</button>
       </div>
+      <div id="greeting" hidden></div>
       <div id="shiftInfo" hidden>
         <div class="spread"><b id="guestName"></b><strong id="staffBalance" aria-live="polite"></strong></div>
         <small id="payRule"></small>

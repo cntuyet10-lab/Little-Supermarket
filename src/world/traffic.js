@@ -6,7 +6,7 @@ import {fitFringe} from '../player/appearance.js'
 import {signArt} from './packaging.js'
 import {clearAt} from '../player/trolley.js'
 
-// Walking graph at half-metre intervals. Every edge stays inside a free aisle.
+// Walking graph at quarter-metre intervals. Every edge stays inside a free aisle.
 export function aisles(fixtures){
   const cells=new Map()
   for(let i=-37;i<=37;i++)for(let j=-40;j<=40;j++){
@@ -76,11 +76,17 @@ function shopper(root,model,index,job){
   const lod=new T.LOD()
   actor.add(lod)
   lod.addLevel(body,0)
-  const basket=group(body,.38,.43,-.06)
+  const basket=group(actor,.38,.43,-.06)
   box(basket,0x0d9c91,0,0,0,.24,.2,.43,.035)
   box(basket,0xffcf4d,0,.117,0,.27,.042,.46,.02)
   for(let i=0;i<3;i++)ball(basket,i===1?0xffba3c:0xf45543,0,.135,(i-1)*.13,.126)
-  if(job==='clerk')basket.removeFromParent()
+  const bag=group(actor,.39,.44,-.08)
+  box(bag,0xffc979,0,0,0,.29,.35,.41,.03)
+  box(bag,0x098d78,0,.035,-.21,.18,.14,.012,.006)
+  for(const sign of [-1,1])box(bag,0xb77437,0,.214,sign*.084,.027,.12,.026)
+  box(bag,0xb77437,0,.272,0,.027,.027,.19)
+  bag.visible=false
+  batch(basket)
   batch(body)
   const far=group(null)
   ball(far,guest.shirt,0,.65,0,.58,.59,.48,8)
@@ -94,7 +100,7 @@ function shopper(root,model,index,job){
   shadow(actor,0,.012,0,1.25,.86)
   actor.scale.setScalar(.89)
   actor.visible=false
-  return {actor,body,route:[]}
+  return {actor,body,basket,bag,route:[]}
 }
 
 export class Traffic {
@@ -102,7 +108,6 @@ export class Traffic {
     this.root=group(scene)
     this.model=model.clone()
     this.model.traverse(m=>{if(m.isMesh)m.material=m.material.clone()})
-    this.staff={}
     this.pool=new Map()
     this.fixtures=fixtures
     this.outlet=fixtures.find(f=>f.node.userData.outlet).node
@@ -142,8 +147,8 @@ export class Traffic {
       return {pos:i===12?world(n,0,.7,h):world(n,i===0?-2.95:2.95,0,h),
         angle:n.rotation.y+(i===0?-Math.PI/2:i===1?Math.PI/2:0)}
     })
-    for(const npc of this.pool.values())npc.serial=null
-    if(this.staff.packer)this.staff.packer.key=null
+    for(const npc of this.pool.values()){npc.serial=null;npc.leaving=false}
+    if(this.packer)this.packer.key=null
   }
   sync(s){
     this.outlet.visible=s.assets.outlet
@@ -155,69 +160,80 @@ export class Traffic {
     this.promo.position.copy(promo.pos)
     this.promo.rotation.y=promo.angle
   }
+  depart({guest}){
+    const npc=this.pool.get(guest.serial%6)
+    if(npc?.serial!==guest.serial)return
+    npc.route=this.route(npc.actor.position,new T.Vector3(0,0,9.8))
+    npc.leaving=true
+    npc.bag.visible=true
+    npc.basket.visible=false
+  }
+  walk(npc,dt,time){
+    const {actor,body,route}=npc
+    let step=dt*2.4
+    while(route.length&&step>0){
+      const next=route[0],distance=actor.position.distanceTo(next)
+      if(distance>.001)actor.rotation.y=Math.atan2(actor.position.x-next.x,actor.position.z-next.z)
+      if(distance<=step){actor.position.copy(next);route.shift();step-=distance}
+      else{actor.position.lerp(next,step/distance);break}
+    }
+    body.position.y=route.length?Math.abs(Math.sin(time*9))*.041:0
+    body.rotation.z=route.length?Math.sin(time*9)*.045:0
+  }
   update(business,dt,time){
     const s=business.s
-    const customerMode=business.mode==='shopper'
-    const lane=customerMode?this.counter:this.till
+    const lane=business.guestLane===2?this.counter:this.till
+    let arrived=false
     const used=new Set()
     let index=0
     for(const g of s.people){
       const slot=g.serial%6
       if(!this.pool.has(slot))this.pool.set(slot,shopper(this.root,this.model,slot))
       const npc=this.pool.get(slot)
-      const {actor,body}=npc
+      const {actor}=npc
       used.add(slot)
       if(npc.serial!==g.serial){
         actor.position.set(0,0,9)
+        npc.leaving=npc.bag.visible=false
+        npc.basket.visible=true
         npc.serial=g.serial
         npc.key=null
       }
       actor.visible=true
       const pick=g.phase==='pick'
-      const target=pick?this.shelves.get(g.id):lane.localToWorld(new T.Vector3(-.55,0,-1.3-1.11*index++))
+      const target=pick?this.shelves.get(g.id):lane.localToWorld(new T.Vector3(.43,0,1.34+1.11*index++))
       const key=pick?g.id:lane.id+'-'+index
       if(npc.key!==key){
         npc.key=key
         npc.route=this.route(actor.position,target)
       }
-      if(npc.route.length){
-        const next=npc.route[0]
-        const distance=actor.position.distanceTo(next)
-        if(distance>.001)actor.rotation.y=Math.atan2(actor.position.x-next.x,actor.position.z-next.z)
-        if(distance<dt*2.2){actor.position.copy(next);npc.route.shift()}
-        else actor.position.lerp(next,dt*2.2/distance)
-      }else if(!pick)actor.rotation.y=lane.rotation.y+Math.PI
-      body.position.y=npc.route.length?Math.abs(Math.sin(time*9))*.041:0
-      body.rotation.z=npc.route.length?Math.sin(time*9)*.045:0
-    }
-    for(const [key,{actor}] of this.pool)if(!used.has(key))actor.visible=false
-    for(const job of ['clerk','packer']){
-      if(!business.working(job)&&!(job==='clerk'&&customerMode)){
-        if(this.staff[job])this.staff[job].actor.visible=false
-        continue
+      this.walk(npc,dt,time)
+      if(!pick&&!npc.route.length){
+        actor.rotation.y=lane.rotation.y
+        if(index===1&&g.phase==='wait')arrived=true
       }
-      const clerk=job==='clerk'
-      const npc=this.staff[job]??=shopper(this.root,this.model,clerk?2:4,job)
-      const a=npc.actor
-      a.visible=true
-      if(clerk){
-        a.position.copy(this.counter.localToWorld(new T.Vector3(.25,0,1.3)))
-        a.rotation.y=this.counter.rotation.y
-      }else{
-        const key=Math.floor(time/14)%this.shelves.size
-        if(npc.key!==key){
-          if(npc.key==null)a.position.set(0,0,9)
-          npc.route=this.route(a.position,[...this.shelves.values()][key])
-          npc.key=key
-        }
-        if(npc.route.length){
-          const next=npc.route[0],d=a.position.distanceTo(next)
-          if(d>.001)a.rotation.y=Math.atan2(a.position.x-next.x,a.position.z-next.z)
-          if(d<=dt*1.8){a.position.copy(next);npc.route.shift()}
-          else a.position.lerp(next,dt*1.8/d)
-        }
-      }
-      npc.body.rotation.x=.06*Math.sin(time*4)
     }
+    for(const [key,npc] of this.pool)if(!used.has(key)){
+      if(npc.leaving&&npc.route.length){
+        this.walk(npc,dt,time)
+        npc.actor.visible=true
+      }else npc.actor.visible=false
+    }
+    this.arrived=arrived
+    if(!business.working('packer')){
+      if(this.packer)this.packer.actor.visible=false
+      return
+    }
+    const npc=this.packer??=shopper(this.root,this.model,4,'packer')
+    const a=npc.actor
+    a.visible=true
+    const key=Math.floor(time/14)%this.shelves.size
+    if(npc.key!==key){
+      if(npc.key==null)a.position.set(0,0,9)
+      npc.route=this.route(a.position,[...this.shelves.values()][key])
+      npc.key=key
+    }
+    this.walk(npc,dt,time)
+    npc.body.rotation.x=.06*Math.sin(time*4)
   }
 }

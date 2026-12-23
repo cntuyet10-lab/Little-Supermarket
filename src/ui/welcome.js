@@ -97,7 +97,7 @@ export class Welcome {
     const selectMode=value=>{
       mode=value
       for(const b of el('identity').children)b.setAttribute('aria-pressed',String(b.dataset.mode===value))
-      el('identityHint').textContent=value==='shopper'?'自由逛賣場，店員會為其他顧客結帳':'直接到收銀台，掃描商品、計算找零'
+      el('identityHint').textContent=value==='shopper'?'小柚和阿栗會幫你與其他顧客結帳':'直接到收銀台，掃描商品、計算找零'
     }
     for(const b of el('identity').children)b.onclick=()=>selectMode(b.dataset.mode)
     selectMode(mode)
