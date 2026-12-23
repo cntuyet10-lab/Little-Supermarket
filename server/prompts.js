@@ -12,7 +12,7 @@ export function prompt(data){
   const [,title,level,strategy]=catalog[data.task]
   return {
     ...templates[data.kind],
-    rules:['使用繁體中文，只能組合指定句子。','適合學齡兒童，不給答案、不下指令、不要求個資。','不得設定價格、庫存、金額或學習成績。'],
+    rules:['使用繁體中文，只能組合指定句子。','適合學齡兒童，不給答案、不要求個資，不比較學生。','不得設定價格、庫存、金額或學習成績。'],
     input:{...data,title,level,strategy},
     expected:{task:data.task,topic:data.topic,opening:openings[data.kind],question:followups}
   }

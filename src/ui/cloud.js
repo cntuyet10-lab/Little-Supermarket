@@ -3,7 +3,7 @@ import {money} from '../systems/products.js'
 
 const el=id=>document.getElementById(id)
 const linkKey='little-supermarket.drive'
-const offline=location.protocol==='file:'
+const offline=location.protocol!=='http:'||!['localhost','127.0.0.1'].includes(location.hostname)
 function description(data){
   if(!data)return '尚無進度'
   const updated=data.savedAt?new Date(data.savedAt).toLocaleString('zh-TW')+'\n':''

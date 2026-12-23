@@ -114,7 +114,7 @@
   </nav>
   <dialog id="cloudDialog" aria-labelledby="cloudTitle">
     <div class="title"><h1 id="cloudTitle">雲端存檔</h1><button class="close" aria-label="關閉雲端存檔">×</button></div>
-    <p id="driveExplain">使用本機 OneDrive 同步資料夾。換電腦時請登入同一個 OneDrive，等檔案同步完成，再讀取進度。</p>
+    <p id="driveExplain">啟用後，造型、遊戲位置、交易與進度會以明文存入 OneDrive 資料夾。共用電腦請勿啟用。停用不會刪除已有檔案。換機請等同步完成再讀取。</p>
     <div id="driveMessage" role="status"></div>
     <div id="nativeDrive">
       <button id="readDrive" class="big primary">讀取 OneDrive</button>
@@ -209,6 +209,7 @@
       <div><h1 id="learnTitle">AI 學習助理</h1><small id="aiMode"></small></div>
       <button id="exitLearn" class="close" aria-label="關閉學習助理">×</button>
     </div>
+    <label id="onlineHelp" hidden><input type="checkbox" id="allowHelp" autocomplete="off">本次使用連線提示。提問時會把題型、主題、提問類別及作答、答錯、提示次數送至 OpenAI。可隨時取消。</label>
     <nav aria-label="學習選單">
       <button data-tab="practice">練習</button>
       <button data-tab="conversation">對話</button>
@@ -253,6 +254,7 @@
     </section>
     <section id="options">
       <div id="saveStatus" role="status"></div>
+      <p>瀏覽器會保存遊戲進度和備份。共用電腦請使用獨立設定檔。學習對話及練習統計在重新整理後清除，收銀交易仍會保留。</p>
       <button id="cloudSettings" class="big secondary">雲端存檔</button>
       <button id="buildSettings" class="big secondary">設計賣場佈局</button>
       <button id="changeLook" class="big">變更造型</button>

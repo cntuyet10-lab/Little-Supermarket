@@ -22,6 +22,15 @@ function scan(b,guest){
   while(!b.pos.ready)b.pos.scan()
   return tenderFor(b.pos.totals.due)
 }
+test('import does not carry unrelated fields into later backups',()=>{
+  const data=save(game())
+  for(const target of [data,data.book,data.look,data.book.today,data.stock]){
+    target.note='unrelated'
+    assert.throws(()=>validate(data))
+    delete target.note
+  }
+  validate(data)
+})
 function serve(b){
   const paid=scan(b,guestOrder(b.stock,b.pos.served))
   assert.ok(b.pos.pay('cash',paid,b.clock.date,paid-b.pos.totals.due).sale)

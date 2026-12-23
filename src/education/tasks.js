@@ -5,7 +5,7 @@ import {tenderFor} from '../systems/cashier.js'
 export const catalog={
   total:['數學','購物總額','基礎','先用單價乘件數，再把不同品項的小計加起來。'],
   change:['數學','現金找零','基礎','用收到的現金減去應付金額，再用加法驗算。'],
-  budget:['理財','預算與儲蓄','基礎','先算買東西的支出，再從可用金額扣除。'],
+  budget:['理財','預算與儲蓄','基礎','比較預算和支出，用較大的數減去較小的數，再判斷是剩餘還是不足。'],
   profit:['理財','收入與毛利','進階','從這批商品的銷售收入扣除進貨成本，才是毛利。'],
   compare:['消費','比較單價','基礎','先將每組的價錢除以件數，再用較高單價減去較低單價。'],
   promo:['消費','選擇優惠','進階','算出原價的一成，四捨五入後，與固定折抵比較。選擇省得多的。'],
@@ -40,7 +40,9 @@ export function exercises(cart,receipt){
   return [
     task('total',label+'有'+description+'。原價合計多少元？',total,formula),
     changeTask(total),
-    task('budget','預算 '+funds+' 元。若按原價買下'+label+'裡 '+total+' 元的商品，還能存下多少元？',funds-total,funds+' − '+total),
+    total>funds
+      ?task('budget','預算 '+funds+' 元，'+label+'原價共 '+total+' 元。還差多少元？',total-funds,total+' − '+funds)
+      :task('budget','預算 '+funds+' 元。若按原價買下'+label+'裡 '+total+' 元的商品，還剩多少元？',funds-total,funds+' − '+total),
     task('profit',(receipt?'上一筆實收 ':'假設這次賣得 ')+revenue+' 元。若這批商品進貨花了 '+cost+' 元，毛利是多少元？',revenue-cost,revenue+' − '+cost),
     task('compare','假設需要兩瓶水。單瓶 15 元，兩瓶合購 26 元。合購平均每瓶省幾元？',2,'15 − 26 ÷ 2'),
     task('promo',label+'原價 '+total+' 元，九折與折 20 元只能選一種。折扣四捨五入至整元，最多省多少元？',save,'九折省 '+percent+' 元，固定折抵省 '+fixed+' 元'),

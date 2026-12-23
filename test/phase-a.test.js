@@ -12,6 +12,13 @@ import {Assistant} from '../src/ai/service.js'
 import {prompt} from '../server/prompts.js'
 import {generate,learningEndpoint} from '../server/learning.js'
 
+test('insufficient budget asks for the positive shortfall',()=>{
+  const cart=new Cart()
+  cart.add(products.milk)
+  cart.balance=12
+  assert.equal(exercises(cart)[2].answer,23)
+})
+
 test('cashier cancellation frees only guest reservations, including overlapping SKUs',()=>{
   const cart=new Cart()
   cart.add(products.milk)

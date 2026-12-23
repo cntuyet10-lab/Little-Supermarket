@@ -16,11 +16,16 @@ export class Learning {
   index=0
   constructor(hud){
     this.hud=hud
-    this.assistant=new Assistant(typeof __LEARNING_ONLINE__!=='undefined'&&__LEARNING_ONLINE__)
+    this.assistant=new Assistant()
+    el('onlineHelp').hidden=!(typeof __LEARNING_ONLINE__!=='undefined'&&__LEARNING_ONLINE__)
+    el('allowHelp').onchange=e=>{
+      this.assistant=new Assistant(e.target.checked)
+      el('aiMode').textContent=e.target.checked?'連線模式 · 下次提問會傳送本題統計至 OpenAI':demoLabel
+    }
     this.dialog=el('learning')
     el('learn').onclick=()=>this.show()
     el('exitLearn').onclick=()=>this.dialog.close()
-    el('aiMode').textContent=this.assistant.remote?'連線模式 · 提問時會傳送本題統計至 OpenAI':demoLabel
+    el('aiMode').textContent=demoLabel
     el('answerForm').onsubmit=e=>{e.preventDefault();this.answer()}
     el('nextTask').onclick=()=>this.choose((this.index+1)%this.tasks.length)
     el('lessonSelect').onchange=e=>this.choose(Number(e.target.value))

@@ -1,11 +1,11 @@
 import {products,setPrice} from './products.js'
-import {methods,quote} from './checkout.js'
+import {methods,offers,quote} from './checkout.js'
 import {goods,initialBusiness,rates} from './business.js'
 import {dyes,hairNames,genders,outfits} from '../player/styles.js'
 import {listSize} from './shopping-list.js'
 import {recipes,pantry} from './kitchen.js'
 import {validCloset} from './boutique.js'
-import {serviceGoal,serviceBonus,streakGoal,streakBonus} from './cashier.js'
+import {guests,serviceGoal,serviceBonus,streakGoal,streakBonus} from './cashier.js'
 
 export const saveKey='little-supermarket.slot.v1'
 const backupKey=saveKey+'.previous'
@@ -13,13 +13,23 @@ const int=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max
 const check=valid=>{if(!valid)throw Error('Invalid saved game')}
 const sku=id=>typeof id==='string'&&Object.hasOwn(products,id)
 const entries=record=>Object.entries(record)
+function fields(record,allowed){
+  check(record&&typeof record==='object'&&!Array.isArray(record))
+  check(Object.keys(record).every(key=>allowed.includes(key)))
+}
 function validReceipt(s){
+  fields(s,'firstTry store id guest reward lane role date time method original discount due offer paid change count lines'.split(' '))
+  check(s.store==='Little Supermarket'&&typeof s.id==='string'&&Array.isArray(s.lines))
+  check(s.guest===null||guests.some(g=>g.name===s.guest))
+  check(typeof s.offer==='string'&&Object.hasOwn(offers,s.offer)&&typeof s.method==='string')
+  check(typeof s.time==='string'&&/^\d{4,6}\/\d\d\/\d\d$/.test(s.date)&&int(s.reward))
   check(s.firstTry===undefined||s.role==='cashier'&&typeof s.firstTry==='boolean')
   check(/^LS-[0-9A-Z]+-\d+$/.test(s.id)&&['cashier','shopper','staff','kiosk'].includes(s.role))
   check(Object.hasOwn(methods,s.method)&&[1,2].includes(s.lane)&&/^\d{2}:\d{2}$/.test(s.time))
   check(typeof s.date==='string'&&s.lines.length>0&&int(s.paid)&&int(s.change)&&s.paid===s.due+s.change)
   let amount=0,count=0
   for(const l of s.lines){
+    fields(l,['id','name','unit','qty','subtotal'])
     check(sku(l.id)&&l.name===products[l.id].name&&int(l.qty,products[l.id].stock)&&l.qty&&int(l.unit)&&l.unit>0&&l.subtotal===l.qty*l.unit)
     amount+=l.subtotal
     count+=l.qty
@@ -29,7 +39,11 @@ function validReceipt(s){
 }
 
 export function validate(data){
+  fields(data,'v savedAt mode revision look pose layout clock balance cart stock prices sales deductions book'.split(' '))
   const {look,cart,stock,clock,book,sales,pose}=data
+  fields(look,['gender','hair','dye','outfit'])
+  fields(clock,['start','minutes','mode'])
+  for(const map of [stock,cart,data.prices,book.rates,book.reserve,book.lots])fields(map,Object.keys(products))
   if(data.layout!==undefined)check(Array.isArray(data.layout)&&data.layout.length===14&&data.layout.every(row=>
     Array.isArray(row)&&row.length===3&&row.every(Number.isFinite)&&Math.abs(row[0])<=10&&Math.abs(row[1])<=11&&Math.abs(row[2])<=360))
   if(data.savedAt!==undefined)check(int(data.savedAt,8640000000000000))
@@ -49,6 +63,8 @@ export function validate(data){
     for(const n of pantry(sales,book.cooked).values())check(int(n))
   }
   const shape=initialBusiness()
+  fields(book,[...Object.keys(shape),'cooked','owned'])
+  for(const key of ['assets','team'])fields(book[key],Object.keys(shape[key]))
   for(const [key,value] of entries(shape)){
     if(typeof value==='number')check(int(book[key]))
     if(typeof value==='boolean')check(typeof book[key]==='boolean')
@@ -65,6 +81,7 @@ export function validate(data){
   check(days.reduce((sum,d)=>sum+d.served,0)===sales.length)
   let offset=0
   for(const day of days){
+    fields(day,[...Object.keys(shape.today),'delivered','managed','managerWon','run','tips','opened','list'])
     const served=sales.slice(offset,offset+day.served).filter(s=>s.role==='cashier').length
     if(day.delivered!==undefined)check(typeof day.delivered==='boolean')
     if(day.managed!==undefined)check(int(day.managed,day.served))
@@ -73,6 +90,7 @@ export function validate(data){
     if(day.tips!==undefined)check(int(day.tips,Math.floor(served/streakGoal)*streakBonus+(served>=serviceGoal?serviceBonus:0)))
     check(day.opened===undefined||typeof day.opened==='boolean')
     if(day.list!==undefined){
+      fields(day.list,['ids','budget','start'])
       const {ids,budget,start}=day.list
       check(Array.isArray(ids)&&ids.length===listSize&&new Set(ids).size===listSize&&ids.every(sku))
       check(int(budget,2000)&&budget>0&&int(start,offset+day.served)&&start>=offset)
@@ -81,10 +99,13 @@ export function validate(data){
   }
   check(book.people.length<=8)
   for(const g of book.people){
+    fields(g,['id','serial','qty','kind','at','phase'])
     check(sku(g.id)&&int(g.serial)&&int(g.qty,2)&&g.qty&&int(g.at)&&['pick','walk','wait'].includes(g.phase))
     check(['趕時間','搶購','一般'].includes(g.kind))
   }
   for(const d of book.deliveries){
+    fields(d,['at','delayed','items'])
+    fields(d.items,Object.keys(products))
     check(int(d.at)&&typeof d.delayed==='boolean')
     for(const [id,n] of entries(d.items))check(sku(id)&&int(n,24)&&n)
   }
@@ -99,6 +120,7 @@ export function validate(data){
     const owned=onHand+book.reserve[id]
     check(owned+book.deliveries.reduce((sum,d)=>sum+(d.items[id]??0),0)<=p.stock*(book.assets.warehouse?2:1))
     let qty=0
+    check(Array.isArray(book.lots[id])&&book.lots[id].every(l=>Array.isArray(l)&&l.length===2))
     for(const [expiry,n] of book.lots[id]){check(int(expiry)&&int(n)&&n);qty+=n}
     check(qty===owned)
   }

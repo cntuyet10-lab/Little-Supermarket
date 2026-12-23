@@ -9,3 +9,5 @@ dist/
 *.pem
 *.key
 .DS_Store
+supermarket.json
+Little Supermarket Saves/

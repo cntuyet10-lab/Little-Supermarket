@@ -2,6 +2,8 @@
 #learning .title{padding-bottom:12px}
 #learning h1{font-size:20px}
 #aiMode{display:block;color:#655132;font-size:12px;margin-top:4px}
+#onlineHelp{gap:10px;margin-top:12px;font-size:13px;line-height:1.6}
+#learning #allowHelp{width:18px;height:18px;flex:none;accent-color:var(--teal)}
 #learning nav,#answerForm,#ask{display:flex;gap:6px}
 #learning nav{background:#e6f2e9;border-radius:14px;padding:4px;margin:14px 0}
 #learning nav button,#ask button,#check,#nextTask{font-size:14px;flex:1;border-radius:11px;padding:9px 4px}
