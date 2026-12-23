@@ -19,8 +19,8 @@
 #floorplan .cold,#legend b:nth-child(2){background-color:#3788bb}
 #floorplan .till,#legend b:last-child{background-color:#0e927c}
 #floorplan i{position:absolute;width:4%;aspect-ratio:1;background:#75b443;transform:translate(-50%,-50%);border-radius:50%}
-#floorplan span{position:absolute;top:93%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:#835d34;background:#ffda81;border-radius:8px;padding:4px}
-#floorplan span+span{top:75%;background:#fff9ee;border:1px dashed #b29667}
+#floorplan>span{position:absolute;top:93%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:#835d34;background:#ffda81;border-radius:8px;padding:4px}
+#floorplan>span+span{top:75%;background:#fff9ee;border:1px dashed #b29667}
 #legend b{background:#d68640;color:white;font-size:13px;padding:4px 8px;border-radius:7px}
 #buildTools select,#buildTools input{width:100%;font:inherit;margin:12px 0}
 #buildTools select{background:#f5ebcc;border:none;border-radius:10px;color:inherit;padding:9px}
