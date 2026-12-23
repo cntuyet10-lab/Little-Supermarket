@@ -16,7 +16,8 @@ export class ListView{
     el('listToggle').onclick=this.toggle
     if(matchMedia('(max-width:720px),(max-height:530px)').matches)this.toggle()
   }
-  track(product){
+  track(product,recipe=false){
+    this.recipe=recipe
     this.guide.track(product)
     el('directions').hidden=true
     const interaction=this.hud.interaction
@@ -28,7 +29,8 @@ export class ListView{
     const list=b.shopping
     el('daily').hidden=b.mode!=='shopper'
     const tracked=this.guide.product
-    if(tracked&&(list?.status!=='active'||!list.ids.includes(tracked.id)||list.bought.has(tracked.id)||cart.items.has(tracked)||b.mode!=='shopper'))this.track(null)
+    if(tracked&&(cart.items.has(tracked)||b.mode!=='shopper'||(!this.recipe&&
+      (list?.status!=='active'||!list.ids.includes(tracked.id)||list.bought.has(tracked.id)))))this.track(null)
     const signature=JSON.stringify([b.mode,b.day,list?.ids,list?.status,list?.spent,list?.budget,
       list?.ids.map(id=>[products[id].price,list.bought.has(id),cart.items.has(products[id])]),cart.total,this.guide.product?.id])
     if(signature===this.last)return

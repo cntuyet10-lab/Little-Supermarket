@@ -1,3 +1,5 @@
+import {Manager} from '../ui/manager.js'
+import {Kitchen} from '../ui/kitchen.js'
 import {Cloud} from '../ui/cloud.js'
 import {Layout} from '../world/layout.js'
 import {Designer} from '../ui/designer.js'
@@ -14,11 +16,14 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
   const slot=new SaveSlot()
   const layout=new Layout(fixtures,player.physics)
   hud.cloud=new Cloud(hud,slot,layout)
-  const traffic=new Traffic(scene,player.model,fixtures,[player.node.position,trolley.node.position])
+  const walking=[player.node.position],pushing=[...walking,trolley.node.position]
+  const traffic=new Traffic(scene,player.model,fixtures,pushing)
   const business=hud.business=new Business(hud.cart,hud.checkout.pos,clock,msg=>hud.toast(msg))
   business.onDeparture=task=>traffic.depart(task)
   hud.list=new ListView(hud,traffic,scene)
   hud.office=new Office(hud,business)
+  hud.manager=new Manager(hud)
+  hud.kitchen=new Kitchen(hud)
   business.onBreak=()=>{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
     const target=hud.checkout.open?document.getElementById('pos'):document.body
@@ -57,6 +62,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     if(error&&warning!==error)hud.toast(error)
     warning=error
     timer=0
+    return error
   }
   function locate([x,z,angle,yaw,pitch]){
     if(!clearAt(x,z,fixtures)||!clearAt(x-.755*Math.sin(angle),z-.755*Math.cos(angle),fixtures)){
@@ -86,10 +92,11 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     hud.refresh()
     if(!warning)hud.toast('已套用佈局，商品與動線同步更新')
   })
-  function enter(data,playing,mode){
+  function enter(data,playing,mode,shopping=false){
     if(mode!==business.mode)business.service=null
     hud.checkout.waitingFor=null
     business.mode=mode
+    hud.manager.speed=1
     if(data){
       restore(business,data)
       if(data.layout){
@@ -107,7 +114,8 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     trolley.update(player.node.position)
     hud.sync()
     hud.refresh(true)
-    if(mode==='cashier')hud.checkout.serve()
+    if(shopping)return
+    if(mode==='manager')hud.toast('按 C 排班 · E 補貨 · 隨時點「我來收銀」')
     else if(!playing&&!warning)hud.toast(data?'已恢復進度 · M 店務中心':'靠近貨架按 E · B 佈局 · M 店務')
   }
   hud.menu=new Welcome(hud,player,register.shift.clerk,slot,enter)
@@ -120,10 +128,11 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
       hud.sync()
       hud.refresh()
     }else if(timer>=5)hud.save()
-    traffic.root.visible=business.mode==='shopper'
+    traffic.root.visible=business.mode!=='cashier'
+    traffic.avoid=business.mode==='manager'?walking:pushing
     if(traffic.root.visible){
-      traffic.update(business,dt,time)
-      if(business.serveQueue(dt,traffic.arrived)){
+      traffic.update(business,dt*hud.manager.speed,time)
+      if(business.serveQueue(dt*hud.manager.speed,traffic.arrived)){
         hud.sync()
         hud.refresh()
       }

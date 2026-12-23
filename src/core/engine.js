@@ -61,6 +61,7 @@ export async function start(canvas) {
   // Face the entrance aisle diagonally so the initial view shows the grip.
   player.heading=trolley.angle=-.82
   const pick=()=>{
+    if(hud.business.mode==='manager')return hud.manager.pick()
     if(interaction.atTill) return hud.checkout.start()
     const p=interaction.product
     if(!p) return hud.toast('靠近貨架或收銀台即可互動')
@@ -84,9 +85,9 @@ export async function start(canvas) {
     const dt=Math.max(.001,Math.min(elapsed,.09))
     last=now
     if(hud.menu.open)return hud.menu.render(renderer,dt,now)
-    if(hud.designer.open||hud.cloud?.open||hud.office.open||hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
+    if(hud.designer.open||hud.cloud?.open||hud.office.open||hud.kitchen.open||hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
     time+=dt
-    clock.advance(elapsed)
+    clock.advance(elapsed*hud.manager.speed)
     tick(elapsed,dt,time)
     sky.update(time,dt)
     if(hud.checkout.open){
@@ -99,7 +100,7 @@ export async function start(canvas) {
       return
     }
     player.node.visible=true
-    player.update(dt,input.keys,camera.yaw,time,trolley)
+    player.update(dt,input.keys,camera.yaw,time,trolley,hud.business.mode==='manager')
     const pos=player.node.position
     camera.update(dt,pos,fixtures)
     const yaw=player.heading??0

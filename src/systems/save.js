@@ -3,6 +3,9 @@ import {methods,quote} from './checkout.js'
 import {goods,initialBusiness,rates} from './business.js'
 import {dyes,hairNames,genders,outfits} from '../player/styles.js'
 import {listSize} from './shopping-list.js'
+import {recipes,pantry} from './kitchen.js'
+import {validCloset} from './boutique.js'
+import {serviceGoal,serviceBonus,streakGoal,streakBonus} from './cashier.js'
 
 export const saveKey='little-supermarket.slot.v1'
 const backupKey=saveKey+'.previous'
@@ -11,6 +14,7 @@ const check=valid=>{if(!valid)throw Error('Invalid saved game')}
 const sku=id=>typeof id==='string'&&Object.hasOwn(products,id)
 const entries=record=>Object.entries(record)
 function validReceipt(s){
+  check(s.firstTry===undefined||s.role==='cashier'&&typeof s.firstTry==='boolean')
   check(/^LS-[0-9A-Z]+-\d+$/.test(s.id)&&['cashier','shopper','staff','kiosk'].includes(s.role))
   check(Object.hasOwn(methods,s.method)&&[1,2].includes(s.lane)&&/^\d{2}:\d{2}$/.test(s.time))
   check(typeof s.date==='string'&&s.lines.length>0&&int(s.paid)&&int(s.change)&&s.paid===s.due+s.change)
@@ -29,8 +33,9 @@ export function validate(data){
   if(data.layout!==undefined)check(Array.isArray(data.layout)&&data.layout.length===14&&data.layout.every(row=>
     Array.isArray(row)&&row.length===3&&row.every(Number.isFinite)&&Math.abs(row[0])<=10&&Math.abs(row[1])<=11&&Math.abs(row[2])<=360))
   if(data.savedAt!==undefined)check(int(data.savedAt,8640000000000000))
-  check(data.mode===undefined||['shopper','cashier'].includes(data.mode))
+  check(data.mode===undefined||['shopper','cashier','manager'].includes(data.mode))
   check(data.v===1&&int(data.balance)&&int(data.deductions)&&typeof data.revision==='string')
+  check(validCloset(book,look))
   for(const [key,choices] of Object.entries({gender:genders,hair:hairNames,dye:dyes,outfit:outfits}))
     check(int(look[key],choices.length-1))
   check(int(clock.start)&&Number.isFinite(new Date(clock.start).getTime())&&int(clock.mode,4))
@@ -38,6 +43,11 @@ export function validate(data){
   check(Array.isArray(pose)&&pose.length===5&&pose.every(Number.isFinite)&&Math.abs(pose[0])<=10&&Math.abs(pose[1])<=11)
   check(Array.isArray(sales)&&new Set(sales.map(s=>s.id)).size===sales.length)
   sales.forEach(validReceipt)
+  if(book.cooked!==undefined){
+    check(book.cooked&&typeof book.cooked==='object'&&!Array.isArray(book.cooked))
+    for(const [id,n] of entries(book.cooked))check(recipes.some(r=>r.id===id)&&int(n)&&n>0)
+    for(const n of pantry(sales,book.cooked).values())check(int(n))
+  }
   const shape=initialBusiness()
   for(const [key,value] of entries(shape)){
     if(typeof value==='number')check(int(book[key]))
@@ -55,6 +65,12 @@ export function validate(data){
   check(days.reduce((sum,d)=>sum+d.served,0)===sales.length)
   let offset=0
   for(const day of days){
+    const served=sales.slice(offset,offset+day.served).filter(s=>s.role==='cashier').length
+    if(day.delivered!==undefined)check(typeof day.delivered==='boolean')
+    if(day.managed!==undefined)check(int(day.managed,day.served))
+    if(day.managerWon!==undefined)check(typeof day.managerWon==='boolean')
+    if(day.run!==undefined)check(int(day.run,served))
+    if(day.tips!==undefined)check(int(day.tips,Math.floor(served/streakGoal)*streakBonus+(served>=serviceGoal?serviceBonus:0)))
     check(day.opened===undefined||typeof day.opened==='boolean')
     if(day.list!==undefined){
       const {ids,budget,start}=day.list

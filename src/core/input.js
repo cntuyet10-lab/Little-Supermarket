@@ -20,11 +20,15 @@ export function controls(canvas,camera,hud,interaction,pick) {
     }
     if(e.ctrlKey||e.metaKey||e.altKey) return
     if(e.code==='KeyM')hud.office.show()
-    else if(e.code==='KeyQ')hud.list.toggle()
+    else if(e.code==='KeyQ'){
+      if(hud.business.mode==='manager')document.getElementById('managerTitle').click()
+      else hud.list.toggle()
+    }
+    else if(e.code==='KeyK'&&hud.business.mode==='shopper')hud.kitchen.show()
     else if(e.code==='KeyL')hud.learning.show()
     else if(e.code==='KeyR') hud.menu.choose()
     else if(e.code==='KeyB')hud.designer.show()
-    else if(e.code==='KeyC') hud.open('cart')
+    else if(e.code==='KeyC')hud.business.mode==='manager'?hud.office.show(false,2):hud.open('cart')
     else if(e.code==='Escape') {e.preventDefault();hud.open('settings')}
     else if(e.code==='KeyE') pick()
     else if(e.code==='ArrowRight'||e.code==='ArrowLeft'){

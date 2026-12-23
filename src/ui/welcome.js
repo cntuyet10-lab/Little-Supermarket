@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {boutique} from './boutique.js'
 import {Appearance,defaultLook,dyes,genders,hairNames,outfits} from '../player/appearance.js'
 import {shadow,tube} from '../world/shapes.js'
 
@@ -10,6 +11,12 @@ const hairArt=[
   '<circle cx="10" cy="11" r="9"/><circle cx="38" cy="11" r="9"/><path d="M7 23Q23 21 25 11Q28 21 41 22V14H7Z"/>',
   '<path d="M5 38V23C5 9 15 4 24 4S43 10 43 23V38H36V21H12V38Z"/><path d="M33 15l5-2" stroke="#ffcd43" stroke-width="3"/>'
 ]
+hairArt.push(
+  '<circle cx="31" cy="8" r="8"/><path d="M12 21Q28 14 34 18L29 8Z"/><path d="M18 7l11 6V6L18 13Z" fill="#ff6381"/>',
+  '<path d="M8 23Q20 22 24 12Q27 22 40 23V12H8Z"/>'+[10,38].map(x=>[23,29,35].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="5"/>').join('')+'<circle cx="'+x+'" cy="40" r="3" fill="#ffb825"/>').join(''),
+  '<path d="M6 20L8 2L19 9H29L40 2L42 20Z" fill="#432a57"/><path fill="#fca4ba" d="M9 14l1-8 5 4M39 14l-1-8-5 4"/>',
+  '<path d="M4 40V18Q23-7 44 18V40H37V20H11V40Z"/><path d="M9 16Q24 7 39 16" stroke="#ff88a9" stroke-width="8" stroke-dasharray="1 7" stroke-linecap="round"/>'
+)
 function head(i){
   return '<svg viewBox="0 0 48 46" aria-hidden="true" fill="var(--hair)"><circle cx="24" cy="23" r="18"/><ellipse fill="#ffc396" cx="24" cy="26" rx="14" ry="15"/>'+hairArt[i]+
     '<g fill="#442820"><ellipse cx="18" cy="28" rx="1.7" ry="2.4"/><ellipse cx="30" cy="28" rx="1.7" ry="2.4"/><path d="M21 33q3 4 6 0" fill="none" stroke="#442820" stroke-width="1.5"/></g></svg>'
@@ -19,7 +26,11 @@ function shirt(i){
   const details=['<path d="M19 13v8m10-8v8" stroke="#fff8e9" stroke-width="2"/>',
     '<path d="M16 9v17h16V9M14 22h20v18H14" fill="'+hex(pants)+'" stroke="'+hex(pants)+'" stroke-width="4"/>',
     '<path d="M13 28h22l5 14H8ZM17 13l14 8v-8l-14 8Z" fill="'+hex(trim)+'"/>',
-    '<path d="M24 10v30M14 26l6 5m8 0l6-5" stroke="#ffffe5" stroke-width="3"/>'][i]
+    '<path d="M24 10v30M14 26l6 5m8 0l6-5" stroke="#ffffe5" stroke-width="3"/>',
+    '<path d="M14 8l10 13L34 8M14 34h20" stroke="#2c539b" stroke-width="4" fill="none"/><path d="M21 21h6v8h-6Z" fill="#ec5365"/>',
+    '<g fill="#974827"><circle cx="17" cy="19" r="4"/><circle cx="31" cy="19" r="4"/><circle cx="24" cy="25" r="10"/></g><ellipse cx="24" cy="28" rx="6" ry="4" fill="#ffeda8"/><path d="M19 23h2m6 0h2m-7 4h4" stroke="#48211c" stroke-width="2"/>',
+    '<path d="M15 24h18l8 18H7Z" fill="#eb638b"/><path d="M10 38h28" stroke="#fff" stroke-width="3" stroke-dasharray="4 2"/>',
+    '<path d="M14 9l10 31 10-31" stroke="#c5aaff" stroke-width="4" fill="#473580"/><path d="M24 12v20m-7-10h14" stroke="#ffda51" stroke-width="3"/>'][i]
   return '<svg viewBox="0 0 48 46" aria-hidden="true"><path fill="'+hex(shirt)+'" stroke="'+hex(trim)+'" stroke-width="2" d="M16 6Q24 16 32 6L46 16L39 24L35 21V40H13V21L9 24L2 16Z"/>'+details+'</svg>'
 }
 
@@ -66,10 +77,10 @@ export class Welcome {
       select(this.look[key])
     }
     option('gender','性別',genders)
-    option('hair','髮型',hairNames,head)
+    option('hair','髮型',hairNames.slice(0,4),head)
     option('dye','髮色',['可可棕','黑色','栗子紅','蜂蜜金','葡萄紫'],
       i=>'<i style="background:'+hex(dyes[i])+'"></i>',true)
-    option('outfit','穿搭',outfits.map(o=>o.name),shirt)
+    option('outfit','穿搭',outfits.slice(0,4).map(o=>o.name),shirt)
     refresh()
     const stage=this.stage=new T.Scene()
     this.camera=new T.PerspectiveCamera(28,1,.1,20)
@@ -93,11 +104,11 @@ export class Welcome {
     el('turnRight').onclick=()=>this.turn+=Math.PI/2
     dialog.oncancel=e=>e.preventDefault()
     let {saved,warning}=slot
-    let mode=saved?.mode??'shopper'
+    let mode=saved?.mode==='cashier'?'manager':saved?.mode??'shopper'
     const selectMode=value=>{
       mode=value
       for(const b of el('identity').children)b.setAttribute('aria-pressed',String(b.dataset.mode===value))
-      el('identityHint').textContent=value==='shopper'?'小柚和阿栗會幫你與其他顧客結帳':'直接到收銀台，掃描商品、計算找零'
+      el('identityHint').textContent=({shopper:'買齊清單、帶食材回廚房，解鎖料理圖鑑',manager:'親自收銀或安排員工，巡店補貨、挑戰獲利目標'})[value]
     }
     for(const b of el('identity').children)b.onclick=()=>selectMode(b.dataset.mode)
     selectMode(mode)
@@ -111,6 +122,7 @@ export class Welcome {
     const summary=()=>{
       selectLook(saved.look)
       el('savedGame').hidden=false
+      el('openBoutique').hidden=false
       el('looks').hidden=el('backSave').hidden=el('startGame').hidden=true
       el('dressTitle').textContent='歡迎回來！'
       const minutes=Math.floor(saved.clock.minutes)
@@ -120,17 +132,18 @@ export class Welcome {
     }
     const edit=()=>{
       el('savedGame').hidden=true
+      el('openBoutique').hidden=!playing
       el('looks').hidden=el('startGame').hidden=false
       el('backSave').hidden=playing||!saved
       el('dressTitle').textContent='打造你的角色'
       el('startGame').firstElementChild.textContent=playing?'繼續遊戲':'開始遊戲'
     }
-    const enter=data=>{
+    const enter=(data,shopping=false)=>{
       actors.forEach(a=>a.apply(this.look))
       dialog.close()
       const alreadyPlaying=playing
       playing=true
-      onStart(data,alreadyPlaying,mode)
+      onStart(data,alreadyPlaying,mode,shopping)
       hud.chime()
     }
     this.choose=(customize=false,message='')=>{
@@ -147,6 +160,18 @@ export class Welcome {
       this.show()
     }
     el('changeLook').onclick=()=>this.choose(true)
+    const shop=boutique(hud,this,portrait,{hair:head,outfit:shirt},()=>{
+      const pending=mode
+      selectLook(this.look)
+      this.choose()
+      selectMode(pending)
+    })
+    el('openBoutique').onclick=()=>{
+      if(!playing){enter(saved,true);this.choose()}
+      el('boutique').style.setProperty('--hair',hex(dyes[this.look.dye]))
+      shop()
+    }
+    el('buyLook').onclick=()=>{this.choose();el('openBoutique').click()}
     el('role').onclick=()=>this.choose()
     el('breakOffice').onclick=()=>hud.office.show(true)
     el('saveWarning').hidden=!warning

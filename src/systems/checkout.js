@@ -129,11 +129,14 @@ export class Checkout {
         const deduction=Math.min(penalty,this.cart.balance)
         this.cart.balance-=deduction
         this.#deductions+=deduction
+        this.#session.mistake=true
+        this.onMistake?.()
         return {error:'找零有誤，請用收到的現金減去應付金額。',deduction}
       }
     }
     const paid=method==='cash'?tender:totals.due
     const sale=Object.freeze({
+      ...(staffed?{firstTry:!this.#session.mistake}:{}),
       store:'Little Supermarket',id:'LS-'+this.prefix+'-'+String(this.#sales.length+1).padStart(4,'0'),
       guest:staffed||assist?(cart.guest??guestAt(this.served)).name:null,reward:staffed?wage:0,
       lane,role:assist??(staffed?'cashier':'shopper'),...timestamp(gameDate),method,...totals,paid,change:paid-totals.due,count,

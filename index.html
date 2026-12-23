@@ -54,7 +54,7 @@
         <h1 id="dressTitle">打造你的角色</h1>
         <div id="identity" role="group" aria-label="今天的身分">
           <button data-mode="shopper" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11.4l2.6-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>購物顧客</button>
-          <button data-mode="cashier" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="8" rx="2"/><path d="M12 11v3M3 14h18v7H3zM9 17.5h6"/></svg>收銀員</button>
+          <button data-mode="manager" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v11h18V10M2 10l3-7h14l3 7q-2 5-6 0-4 5-8 0-4 5-6 0ZM9 21v-6h6v6"/></svg>店長</button>
         </div>
         <div id="identityHint"></div>
         <div id="savedGame" hidden>
@@ -64,6 +64,15 @@
         </div>
         <div id="saveWarning" role="status" hidden></div>
         <div id="looks"></div>
+        <section id="boutique" hidden>
+          <div class="shopBar"><span>永久解鎖 · 本局共用</span><b id="styleBalance"></b></div>
+          <h2>人氣髮型</h2><div id="hairRack" class="rack"></div>
+          <h2>精選穿搭</h2><div id="outfitRack" class="rack"></div>
+          <p role="status" id="tryHint"></p>
+          <button class="big primary" id="buyStyle"></button>
+          <button id="leaveShop" class="big secondary">完成換裝</button>
+        </section>
+        <button id="openBoutique" hidden><svg viewBox="0 0 24 24"><path d="M8 4q4 5 8 0l6 4-3 5-3-2v10H8V11l-3 2-3-5Z"/></svg>造型商店</button>
         <button id="backSave" hidden>返回存檔</button>
         <button id="startGame" class="primary big"><span>開始遊戲</span><svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg></button>
         <div class="quickLinks"><button id="cloudStart">雲端存檔</button><button id="breakOffice" hidden>管理店務</button></div>
@@ -100,6 +109,7 @@
     <button id="clock" aria-label="時間與天氣"><span id="skyIcon"></span><time></time><span id="skyName"></span></button>
     <button id="role" title="回到身分選擇 (R)"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>選擇身分</button>
     <button id="manage" title="店務中心 (M)"><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M2 10l3-6h14l3 6Q20 14 17 10Q14 14 12 10Q9 14 7 10Q4 14 2 10ZM9 20v-5h6v5"/></svg>店務<span id="queueBadge"></span></button>
+    <button id="cookbook" title="我的廚房 (K)"><svg viewBox="0 0 24 24"><path d="M5 15a5 5 0 1 1 2-10 6 6 0 0 1 10 0 5 5 0 1 1 2 10v6H5zM5 17h14M10 13v-3m4 3v-3"/></svg>我的廚房</button>
     <button id="learn" title="學習助理 (L)"><svg viewBox="0 0 24 24"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>學習助理</button>
   </nav>
   <dialog id="cloudDialog" aria-labelledby="cloudTitle">
@@ -148,6 +158,16 @@
   </dialog>
   <div id="loading" role="status">正在準備賣場…</div>
   <div id="toast" role="status" hidden></div>
+  <aside id="manager" aria-label="店長挑戰" hidden>
+    <button id="managerTitle" aria-expanded="true" title="收合店長面板 (Q)"></button>
+    <div id="managerBody">
+      <b id="managerGoal"></b><p id="managerPrize"></p>
+      <p id="teamState"></p><p id="managerQueue"></p>
+      <button id="rescueTill">我來收銀</button>
+      <div><button id="schedule">排班</button><button id="rushTime"></button></div>
+      <small id="personal"></small>
+    </div>
+  </aside>
   <aside id="daily" aria-label="每日購物清單" hidden>
     <button id="listToggle" aria-controls="listBody" aria-expanded="true" title="展開或收起購物清單 (Q)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="#fff2b6"/><path d="m8 14 3 3 5-6"/></svg>
@@ -170,9 +190,20 @@
     <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>移動</span>
     <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>拖曳轉動視角</span>
     <span><kbd>E</kbd>互動</span>
-    <span><kbd>C</kbd>購物車</span>
+    <span><kbd>C</kbd><span id="shortcut">購物車</span></span>
   </footer>
   <div id="stick"><b></b></div>
+  <dialog id="kitchen" aria-labelledby="kitchenTitle">
+    <div class="title"><h1 id="kitchenTitle">我的廚房</h1><button class="close" aria-label="關閉廚房">×</button></div>
+    <p id="recipeScore"></p>
+    <button id="orderDish"></button>
+    <div id="dishGrid"></div>
+    <section id="recipeInfo"></section>
+    <div id="ingredientTray"></div>
+    <div id="recipeActions"><button id="pinDish"></button><button id="makeDish" class="primary">製作料理</button></div>
+    <div id="kitchenNote" role="status"></div>
+    <details><summary id="pantryCount"></summary><p id="pantryList"></p></details>
+  </dialog>
   <dialog id="learning" class="drawer" aria-labelledby="learnTitle">
     <div class="title">
       <div><h1 id="learnTitle">AI 學習助理</h1><small id="aiMode"></small></div>
@@ -225,10 +256,11 @@
       <button id="cloudSettings" class="big secondary">雲端存檔</button>
       <button id="buildSettings" class="big secondary">設計賣場佈局</button>
       <button id="changeLook" class="big">變更造型</button>
+      <button id="buyLook" class="big secondary">造型商店</button>
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
-      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 請店員結帳。按 Q 展開或收起每日清單，點商品可顯示路線。清單預算包含額外購物，按每筆折扣後的實付金額計算。每日實付購入 3 種商品，集章獎勵 25 元。按 R 回到身分選擇，按 B 設計佈局。收銀時按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。購物時按 K 看食譜和鄰居點餐。按 C 可調整件數或清空購物車，到收銀台按 E 請店員結帳。按 Q 展開或收起每日清單，點商品可顯示路線。清單預算包含額外購物，按每筆折扣後的實付金額計算。每日實付購入 3 種商品，集章獎勵 25 元。按 R 回到身分選擇，按 B 設計佈局。店長按 C 排班，在貨架按 E 補貨，或點「我來收銀」。收銀時按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。每天親自完成 10 筆加 100 元，每連續 3 筆首次找對再加 30 元。按 L 開啟學習助理，按 M 管理店務。</p>
       <button class="primary big" id="resume">繼續購物</button>
       <details id="sales"><summary>歷次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>
@@ -251,6 +283,11 @@
       <div id="shiftInfo" hidden>
         <div class="spread"><b id="guestName"></b><strong id="staffBalance" aria-live="polite"></strong></div>
         <small id="payRule"></small>
+        <div id="shiftTasks" aria-live="polite">
+          <div><b id="shiftCount"></b><span id="shiftGoal"></span><i><em id="shiftBar"></em></i></div>
+          <div><b id="shiftRun"></b><span id="shiftPerk"></span><i><em id="runBar"></em></i></div>
+        </div>
+        <small id="support"></small>
       </div>
       <div class="scan-track">
         <div class="spread"><b id="scanStage"></b><span id="progressText"></span></div>

@@ -5,6 +5,7 @@ import './ui/welcome.css'
 import './ui/office.css'
 import './ui/play.css'
 import './ui/list.css'
+import './ui/activities.css'
 import {start} from './core/engine.js'
 
 const loading=document.getElementById('loading')

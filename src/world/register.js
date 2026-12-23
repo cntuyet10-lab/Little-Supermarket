@@ -71,16 +71,19 @@ export function countertop(g) {
 function laneSign(counter){
   const g=group(counter)
   const lane=counter.userData.checkout
-  const sign=art('pay'+lane,480,160,c=>{
+  const paint=label=>art('pay'+lane+label,480,160,c=>{
     c.fillStyle='#178e7b';c.fillRect(0,0,480,160)
     c.fillStyle='white';c.font='900 83px "Noto Sans TC", sans-serif'
     c.textAlign='center';c.fillText('0'+lane+' 收銀台',240,89)
     c.font='900 43px "Noto Sans TC", sans-serif'
-    c.fillStyle='#ffec93';c.fillText(clerks[lane].name+' · 服務中',240,142)
+    c.fillStyle='#ffec93';c.fillText(label,240,142,458)
   })
   tube(g,0x178e7b,-1.115,1.91,-.471,.055,1.68)
   box(g,0x178e7b,-1.115,2.71,-.471,.99,.486,.116,.063)
-  for(const s of [-1,1])face(g,sign,-1.115,2.71,-.471+s*.06,.909,.382,s===1?0:Math.PI)
+  const active=paint(clerks[lane].name+' · 服務中')
+  const idle=paint(lane===1?'店長專用':'等待排班')
+  const panels=[-1,1].map(s=>face(g,active,-1.115,2.71,-.471+s*.06,.909,.382,s===1?0:Math.PI))
+  g.markOpen=open=>{for(const panel of panels)panel.material=open?active:idle}
   return g
 }
 
@@ -156,7 +159,8 @@ export class RegisterView extends Conveyor {
     for(const [counter,display] of this.displays){
       const clerk=display.clerk
       const lane=counter.userData.checkout
-      clerk.root.visible=business.mode==='shopper'
+      clerk.root.visible=business.mode==='shopper'||business.mode==='manager'&&lane===2&&(business.working('clerk')||!!task)
+      display.sign.markOpen(clerk.root.visible)
       if(!clerk.root.visible)continue
       const playerHere=this.counter===counter
       let scan=playerHere?this.progress:null

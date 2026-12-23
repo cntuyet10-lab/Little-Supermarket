@@ -3,6 +3,21 @@ import {products} from './products.js'
 
 export const wage=15
 export const penalty=2*wage
+export const serviceGoal=10,serviceBonus=100,streakGoal=3,streakBonus=30
+
+export function cashierProgress(day,sales){
+  const count=sales.slice(sales.length-day.served).filter(s=>s.role==='cashier').length
+  return {count,run:day.run??0,tips:day.tips??0}
+}
+
+export function awardCashier(day,sales,sale){
+  const {count,run}=cashierProgress(day,sales)
+  day.run=sale.firstTry?run+1:0
+  const service=count===serviceGoal?serviceBonus:0
+  const streak=day.run&&day.run%streakGoal===0?streakBonus:0
+  day.tips=(day.tips??0)+service+streak
+  return {id:sale.id,service,streak}
+}
 export const guests=[
   {name:'阿樂',look:'cap',color:0x3264b8,shirt:0x2ab497,hair:0x48291c},
   {name:'小桃',look:'rabbit',color:0xf66e93,shirt:0xe85c73,hair:0x87402c},

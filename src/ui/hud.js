@@ -27,7 +27,7 @@ export class HUD {
     el('pay').onclick=()=>this.checkout.start()
     this.refresh()
   }
-  get paused(){return this.designer?.open||this.cloud?.open||this.office?.open||this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
+  get paused(){return this.kitchen?.open||this.designer?.open||this.cloud?.open||this.office?.open||this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
   unlockAudio(){
     if(!el('sound').checked||!window.AudioContext)return
     try{
@@ -79,6 +79,25 @@ export class HUD {
     el('verb').textContent=atTill?(queued?'排隊中':busy?'排隊結帳':'請店員結帳'):left?'加入購物車':'已售完'
     el('pick').classList.toggle('empty',!!product&&!left)
     el('pick').title=atTill?'按 E 前往結帳':left?'按 E 加入購物車':'已售完'
+    const b=this.business
+    if(b?.mode==='manager'&&(atTill||product)){
+      let label='親自收銀',cost=0
+      if(atTill){
+        el('action').textContent='一號收銀台'
+        el('remaining').textContent='排隊 '+b.waiting.length+' 人'
+      }else if(b.s.misplaced===product.id)label='商品歸位'
+      else if(b.s.reserve[product.id]&&b.free(product))label='上架補貨'
+      else if(b.capacity(product)>0){
+        const n=Math.min(3,b.capacity(product))
+        cost=n*product.cost+(b.clock.hour<11?8:15)
+        label='進貨 '+n+' 件'
+      }else label=b.pending(product)?'查看配送':'檢查庫存'
+      el('amount').textContent=cost?'含運 '+money(cost):''
+      el('verb').textContent=label
+      el('pick').classList.remove('empty')
+      el('pick').title='按 E '+label
+      el('pick').setAttribute('aria-label',(product?.name??'收銀台')+' '+label)
+    }
     el('prev').hidden=el('next').hidden=options.length<2
   }
   stampCard(){
@@ -132,6 +151,7 @@ export class HUD {
     el('total').textContent=money(cart.total)
     this.view.render()
     this.list?.render()
+    this.manager?.render()
     if(this.business)this.stampCard()
     this.save?.()
     if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){

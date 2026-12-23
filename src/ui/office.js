@@ -48,12 +48,12 @@ export class Office {
     this.dialog.querySelector('nav').append(...this.tabs)
   }
   get open(){return this.dialog.open}
-  show(onBreak=false){
+  show(onBreak=false,tab=0){
     if(this.hud.paused&&!onBreak)return
     this.hud.onPause()
     this.confirm=false
     this.draft={}
-    this.tab=0
+    this.tab=tab
     this.render()
     this.dialog.showModal()
   }
@@ -84,7 +84,7 @@ export class Office {
     }
     c.append(kpis,row(b.event+' · '+(b.peak?'尖峰時段':'一般時段'),
       '排隊 '+b.waiting.length+' 人 · 流失 '+d.lost+' 人 · 即將缺貨 '+b.low.length+' 種'))
-    const task=row(d.claimed?'今日任務完成':'今日任務',
+    const task=row(d.claimed?'店舖任務完成':'店舖任務',
       '服務 '+d.served+' / '+b.target+' 人'+(s.challenge?'，零流失':'')+' · 獎金 '+money(s.challenge?220:75)+' · 連續 '+s.chain+' 天')
     const meter=node('progress')
     meter.max=b.target
@@ -163,15 +163,22 @@ export class Office {
   }
   team(b,s){
     const c=this.content,select=node('select')
-    periods.forEach((name,i)=>select.append(new Option(name,String(i))))
+    if(!b.canSchedule(this.shift))this.shift=0
+    periods.forEach((name,i)=>{
+      const opt=new Option(name,String(i))
+      opt.disabled=!b.canSchedule(i)
+      select.append(opt)
+    })
     select.value=String(this.shift)
     select.setAttribute('aria-label','選擇班別')
     select.onchange=()=>{this.shift=Number(select.value);this.render()}
-    c.append(node('h3','今日排班'),select)
+    c.append(node('h3','今日排班'),node('p',b.mode==='manager'?
+      '店長負責一號台，僱用收銀員後二號台會自動服務排隊顧客。薪資從店舖資金支付。':
+      '購物模式已有兩位常駐店員。支援收銀員只負責加速裝袋，切換店長後會接管二號台。'),select)
     for(const [id,[name,pay]] of Object.entries(staff)){
-      const current=s.team[id],hired=current>=0
-      c.append(row(name,id==='packer'?'每 6 分鐘補貨，低庫存自動下單':'每 2 分鐘服務一人',
-        action(hired?periods[current]:'僱用 $'+pay*(this.shift?1:2),()=>this.commit(b.hire(id,this.shift)),hired)))
+      const current=s.team[id],hired=b.canSchedule(current)
+      c.append(row(name,id==='packer'?'每 6 分鐘補貨，低庫存自動下單':b.mode==='manager'?'二號台自動結帳，不占個人任務名額':'店員服務其他顧客速度 ×1.6',
+        action(hired?periods[current]+(b.working(id)?' · 值班中':' · 待上班'):'僱用 $'+pay*(this.shift?1:2),()=>this.commit(b.hire(id,this.shift)),hired)))
     }
     c.append(node('h3','推薦招牌位置'))
     const layout=node('div','','supply')
@@ -192,6 +199,8 @@ export class Office {
         wrap.append(row(label,money(value)))
       }
       wrap.append(node('p','售出 '+d.units+' 件 · 流失 '+d.lost+' 人 · 最佳連擊 '+d.best+' 次 · 補貨 '+d.restocked+' 件'))
+      if(d.managed)wrap.append(row('店長當班服務 '+d.managed+' 人',d.managerWon?'獎勵已入錢包':'挑戰未達標'))
+      if(d.tips)wrap.append(row('個人收銀任務獎金',money(d.tips)+'（已入錢包）'))
       return wrap
     }
     c.append(node('p','日結將送走未結帳顧客、清除過期庫存，並跳到隔天上午 9 點。淨利按已售成本計算，獎金另計。'))

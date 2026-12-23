@@ -1,5 +1,6 @@
 import {group,box,ball,tube} from '../world/shapes.js'
 import {outfits,dyes,defaultLook} from './styles.js'
+import {salon,tailoring} from './collection.js'
 export * from './styles.js'
 
 function hairstyles(head) {
@@ -21,7 +22,7 @@ function hairstyles(head) {
     ball(bob,brown,s*.402,-.028,-.119,.176,.533,.239,22)
   }
   for(let i=0;i<2;i++)box(bob,0xffdc62,.331,.19-i*.062,-.233,.134,.03,.049,.014).rotation.y=-.76
-  return [cap,waves,buns,bob]
+  return [cap,waves,buns,bob,...salon(head)]
 }
 
 function details(body,head){
@@ -41,7 +42,7 @@ function details(body,head){
     box(mint,0xfff7d9,s*.105,.606,-.175,.115,.027,.022,.008).rotation.z=-s*.71
   }
   ball(berry,0xffdf60,0,.756,-.236,.053)
-  return {gender:[lashes,brows,null],outfit:[null,denim,berry,mint]}
+  return {gender:[lashes,brows,null],outfit:[null,denim,berry,mint,...tailoring(body)]}
 }
 
 // Tuck the two front locks under the brim on both the GLB and procedural head.

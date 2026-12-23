@@ -74,12 +74,13 @@ export class Player {
       arm.quaternion.setFromUnitVectors(palm.normalize(),goal.normalize())
     }
   }
-  update(dt,keys,yaw,time,trolley) {
+  update(dt,keys,yaw,time,trolley,walking=false) {
     const input=new T.Vector3(Number(keys.has('KeyD'))-Number(keys.has('KeyA')),0,Number(keys.has('KeyS'))-Number(keys.has('KeyW')))
     input.normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(3.72)
     this.speed.lerp(input,1-Math.exp(-18*dt))
     if(input.lengthSq())this.heading=Math.atan2(-input.x,-input.z)
-    const move=trolley.drive(this.node.position,this.heading??0,this.speed.x*dt,this.speed.z*dt,dt)
+    if(walking)trolley.angle=this.heading??0
+    const move=walking?{dx:this.speed.x*dt,dz:this.speed.z*dt}:trolley.drive(this.node.position,this.heading??0,this.speed.x*dt,this.speed.z*dt,dt)
     const p=this.physics.move(move.dx,move.dz)
     this.model.rotation.y=trolley.angle??0
     const pos=this.node.position
@@ -93,11 +94,17 @@ export class Player {
     b.Body.position.y=Math.abs(wave)*.065+Math.sin(time*3)*.006
     b.Body.rotation.z=wave*.026
     b.Head.rotation.y=Math.sin(time*1.48)*.047
-    this.grip()
+    if(walking){
+      for(const [arm,side] of [[b.ArmL,1],[b.ArmR,-1]]){
+        arm.scale.y=1
+        arm.rotation.set(-wave*.55*side,0,-side*.21)
+      }
+    }else this.grip()
     if(this.reach>0){
       b.ArmR.rotation.x+=Math.sin(this.reach*Math.PI)*.48
       this.reach=Math.max(0,this.reach-dt*3)
     }
-    trolley.update(pos)
+    trolley.node.visible=!walking
+    if(!walking)trolley.update(pos)
   }
 }

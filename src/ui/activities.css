@@ -1,0 +1,88 @@
+/* Style counter */
+#openBoutique{display:flex;align-items:center;justify-content:center;gap:8px;background:#ffdf91;color:#794113;width:100%;margin-top:12px;border-radius:15px;padding:9px;box-shadow:0 3px #e5b55d}
+#openBoutique svg{width:22px;height:22px}
+.closet:has(#boutique:not([hidden]))>:not(#boutique,.awning,#dressTitle){display:none!important}
+.shopBar,#shiftTasks,#managerBody>div,#recipeActions{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.shopBar{margin:12px 0;background:#fff1cb;color:#7f5115;padding:9px 13px;border-radius:14px;font-size:13px}
+#boutique h2{font-size:15px;margin:12px 0 7px}
+.rack,#dishGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.rack button,#dishGrid button{background:#fff5df;border:2px solid #f3e0b9;border-radius:15px;padding:8px 0;display:grid;place-items:center;gap:3px;font-size:14px;color:#654a20}
+.rack svg{width:46px;height:42px;stroke:none;fill:var(--hair)}
+.rack small{font-size:12px;border-radius:8px;color:#884504;background:#ffe097;padding:2px 6px}
+.rack .unlocked{background:#c2ead4;color:#116350}
+.rack [aria-pressed=true],#dishGrid [aria-pressed=true]{border-color:#0a907e;box-shadow:0 2px #0b8170;background:#def9ec;color:#096254}
+#tryHint,#kitchenNote{text-align:center;color:#795224;font-size:14px;line-height:1.5;margin:14px 0}
+#boutique button:disabled,#kitchen button:disabled{opacity:.58;cursor:default}
+#leaveShop,#buyStyle{padding:10px}
+@media(max-width:460px),(max-height:650px){
+  .rack button,#dishGrid button{font-size:12px;padding:4px 0}
+  .rack svg{width:35px;height:32px}
+  .rack small{font-size:11px;padding:2px 3px}
+  #boutique h2{margin:6px 0 3px}
+  #tryHint{margin:7px 0}
+  #identity svg{width:17px}
+  #welcome #identity button{font-size:13px;gap:3px}
+}
+/* Cash register and floor management */
+#shiftTasks{margin-top:7px}
+#shiftTasks>div{flex:1;background:#fffaf0;color:#81480d;border-radius:12px;padding:7px 10px;font-size:13px}
+#shiftTasks span{display:block;font-size:12px}
+#shiftTasks i,#shiftTasks em{display:block;height:5px;border-radius:6px;background:#f1dfa8}
+#shiftTasks i{margin-top:5px}
+#shiftTasks em{background:#168a79;transition:width .24s}
+#shiftTasks>div+div em{background:#f88c35}
+#support:empty{display:none}
+#manager{position:fixed;top:92px;right:26px;width:245px;border-radius:19px;background:#fffdf2;box-shadow:0 4px #e7c080,var(--shadow);overflow:hidden;color:#174c45}
+body:has(#welcome[open],#pos[open]) #manager{display:none}
+#managerTitle{display:flex;background:#157c70;align-items:center;justify-content:space-between;color:white;font-size:16px;width:100%;padding:10px 14px}
+#managerTitle:after{content:'⌃'}
+#managerTitle[aria-expanded=false]:after{content:'⌄'}
+#managerBody{padding:13px;font-size:14px;line-height:1.5;max-height:calc(100dvh - 184px);overflow:auto}
+#managerPrize{background:#ffedbb;color:#794011;font-size:12px;border-radius:10px;padding:6px 9px;margin:7px 0}
+#managerPrize.won{background:#c6efd8;color:#075b47}
+#managerQueue{color:#97611f}
+#managerBody button,#recipeActions button{flex:1;border-radius:12px;padding:8px 4px;margin-top:7px;background:#d6f3e4;color:#115f56;font-size:14px}
+#managerBody #rescueTill,#recipeActions #makeDish{background:#0c8a77;color:white;width:100%}
+#managerBody button[aria-pressed=true]{background:#ffe08a;color:#7a4015}
+#personal{display:block;text-align:center;margin-top:8px;color:#4d6d5a;font-size:12px}
+#help #shortcut{padding:0;background:none}
+@media(max-width:800px),(max-height:540px){
+  #manager{top:118px;right:12px;width:213px}
+  #managerTitle{font-size:14px;padding:7px 10px}
+  #managerBody{padding:9px;font-size:13px}
+  #tools{max-width:calc(100% - 22px);overflow-x:auto;padding-bottom:4px}
+  #tools button{white-space:nowrap;flex:none}
+}
+@media(max-width:560px){#manager{top:103px;right:8px}}
+@media(max-width:680px){
+  #pos:has(#shiftInfo:not([hidden])) #posBox{top:max(9px,min(27dvh,100dvh - 560px))}
+}
+@media(max-height:600px){
+  #manager{top:109px}
+  #managerBody{max-height:calc(100dvh - 159px)}
+  #shiftTasks>div{padding:4px 6px}
+}
+/* Player kitchen */
+#tools #cookbook{background:#ffebdb;color:#994219}
+#kitchen{width:min(560px,95vw);max-height:94dvh;padding:22px;overflow:auto}
+#kitchen .title{justify-content:space-between}
+#recipeScore{font-size:14px;color:#7b5419;background:#fff0c3;margin:12px 0;padding:8px 10px;border-radius:11px}
+#orderDish{display:block;width:100%;background:#ffe3d6;color:#953f26;font-size:14px;padding:8px;border-radius:12px;margin:0 0 10px}
+#orderDish.done{background:#dbf4e6;color:#116452}
+#dishGrid button{font-size:13px;position:relative}
+#dishGrid span{font-size:27px;line-height:1.25}
+#dishGrid button:not([data-mark=""]):after{content:attr(data-mark);display:grid;place-items:center;position:absolute;right:4px;top:4px;color:white;background:#0f8d74;width:18px;height:18px;border-radius:100%}
+#dishGrid button[data-mark="★"]:after{background:#e89418}
+#recipeInfo{font-size:16px;margin:16px 0 9px}
+#ingredientTray{display:flex;gap:5px;flex-wrap:wrap}
+#ingredientTray>div{background:#fff0e2;color:#994314;display:flex;gap:4px;align-items:center;padding:6px 8px;border-radius:12px;font-size:12px}
+#ingredientTray div.have{background:#e1f5de;color:#14583a}
+#ingredientTray .thumb{width:28px;height:30px;font-size:20px;border-radius:8px}
+#ingredientTray .mini{width:15px;height:21px}
+#kitchen details{color:#146359;font-size:14px;line-height:1.8}
+@media(max-width:480px){
+  #kitchen{padding:13px}
+  #dishGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dishGrid button{font-size:12px;padding:4px 0}
+  #recipeScore,#kitchenNote{font-size:12px}
+}

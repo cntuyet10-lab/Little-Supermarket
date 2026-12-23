@@ -1,9 +1,10 @@
 import {products,setPrice} from './products.js'
 import {Cart} from './cart.js'
-import {guestAt,guestOrder,guests} from './cashier.js'
+import {guestAt,guestOrder,guests,cashierProgress,awardCashier} from './cashier.js'
 import {drawList,progress,listReward} from './shopping-list.js'
 
 export const goods=Object.values(products)
+export const managerGoal=6,managerProfit=50,managerPrize=120
 export const stampGoal=3,stampPrize=25
 export const events=['社區採買日','親子野餐日','貨運塞車','限時搶購日']
 export const zones=['蔬果入口','零食走道','冷藏區']
@@ -39,16 +40,21 @@ export class Business {
     this.s=initialBusiness()
     this.minute=Math.floor(clock.minutes)
     pos.onSale=sale=>this.record(sale)
+    pos.onMistake=()=>{
+      this.s.today.combo=0
+      this.s.today.run=0
+    }
   }
+  get cashierTask(){return cashierProgress(this.s.today,this.pos.receipts)}
   get stock(){return this.cart.stock}
   get day(){return this.s.reports.length}
   get shopping(){
     return progress(this.s.today.list,this.pos.receipts)
   }
   openShopping(){
-    if(this.mode!=='shopper')return
+    if(this.mode==='cashier')return
     const s=this.s
-    if(!s.today.list){
+    if(this.mode==='shopper'&&!s.today.list){
       const list=drawList(this.cart,s.reports.at(-1)?.list,this.pos.receipts.length)
       if(list)s.today.list=list
     }
@@ -69,6 +75,7 @@ export class Business {
   get waiting(){return this.s.people.filter(g=>g.phase==='wait')}
   get guestLane(){
     if(this.service)return this.service.lane
+    if(this.mode==='manager')return this.working('clerk')?2:1
     if(this.pos.lane)return this.pos.lane===2?1:2
     const first=this.s.people.find(g=>g.phase!=='pick')
     return (first?.serial??0)%2+1
@@ -201,8 +208,19 @@ export class Business {
     }
     s.clean=Math.max(0,s.clean-7)
     if(sale.role==='cashier'){
+      this.tillAward=awardCashier(d,this.pos.receipts,sale)
+      this.cart.balance+=this.tillAward.service+this.tillAward.streak
       d.best=Math.max(d.best,++d.combo)
       if(d.combo%3===0){s.cash+=25;d.bonus+=25}
+    }
+    if(this.mode==='manager'&&sale.role!=='shopper'){
+      d.managed=(d.managed??0)+1
+      if(d.managed>=managerGoal&&profit(d)>=managerProfit&&!d.managerWon){
+        d.managerWon=true
+        this.cart.balance+=managerPrize
+        this.managerSale=sale.id
+        this.notify('店長挑戰成功！錢包 +NT$'+managerPrize)
+      }
     }
     if(d.served%5===0&&!s.misplaced)s.misplaced=sale.lines[0].id
     if(d.served%7===0){
@@ -232,9 +250,14 @@ export class Business {
     this.s.assets[id]=true
     return name+' 已啟用'
   }
+  canSchedule(period){
+    return period>=0&&this.clock.hour<[24,12,17,24][period]
+  }
   hire(id,period){
+    if(!Object.hasOwn(staff,id)||!Number.isInteger(period)||!periods[period])return '請選擇有效班別'
+    if(!this.canSchedule(period))return '這個班別已結束'
+    if(this.canSchedule(this.s.team[id]))return '已有排班'
     const [name,base]=staff[id],pay=period?base:base*2
-    if(this.s.team[id]>=0||!periods[period])return
     if(!this.spend(pay,'wages'))return '店舖資金不足'
     this.s.team[id]=period
     return name+' 已排班'
@@ -254,7 +277,8 @@ export class Business {
     return start
   }
   customer(){
-    const queued=this.takeGuest()
+    const first=this.waiting.find(g=>g!==this.service?.guest)
+    const queued=first&&this.takeGuest(first)
     if(queued)return queued
     const list=this.shopping
     const order=guestOrder(this.stock,this.pos.served,p=>this.availableForGuests(p,list))
@@ -280,7 +304,7 @@ export class Business {
     }
     if(!pool.length){if(!opening)s.today.lost++;return false}
     const id=pool[(serial*47+this.day*23+11)%pool.length]
-    const browsing=this.mode==='shopper'
+    const browsing=this.mode!=='cashier'
     const delay=browsing?2+Math.min(6,s.people.length)*(this.peak?3:5):4
     const lastPick=s.people.filter(g=>g.phase==='pick').at(-1)
     const at=Math.max(s.tick+delay,browsing&&lastPick?lastPick.at+3:0)
@@ -292,9 +316,8 @@ export class Business {
     if(g.phase!=='pick')this.stock.restore(products[g.id],g.qty)
     this.s.people.splice(this.s.people.indexOf(g),1)
   }
-  takeGuest(){
-    const g=this.waiting[0]
-    if(!g)return
+  takeGuest(g=this.waiting[0]){
+    if(!g||g.phase!=='wait'||!this.s.people.includes(g))return
     this.s.people.splice(this.s.people.indexOf(g),1)
     const guest=new Cart(1000,this.stock)
     guest.items.set(products[g.id],g.qty)
@@ -303,19 +326,20 @@ export class Business {
   }
   serveQueue(dt,arrived){
     const guest=this.s.people.find(g=>g.phase==='wait')
-    if(this.mode!=='shopper'||!guest){
+    if(this.mode==='cashier'||!guest){
       this.service=null
       return false
     }
-    if(!arrived)return false
+    if(this.mode==='manager'&&!this.working('clerk')&&!this.service)return false
+    if(!arrived&&!this.service)return false
     // Keep the reservation on the guest while scanning. Reloading restarts the
     // animation without charging, removing the goods or creating another cart.
     this.service??={guest,lane:this.guestLane,elapsed:0,duration:2+guest.qty*1.3}
     const task=this.service
-    task.elapsed+=dt
+    task.elapsed+=dt*(this.mode==='shopper'&&this.working('clerk')?1.6:1)
     if(task.elapsed<task.duration)return false
     this.service=null
-    const paid=this.pos.assist(this.takeGuest(),'staff',this.clock.date,task.lane)
+    const paid=this.pos.assist(this.takeGuest(task.guest),'staff',this.clock.date,task.lane)
     if(paid)this.onDeparture?.(task)
     return true
   }
@@ -330,12 +354,12 @@ export class Business {
         g.qty=Math.min(g.qty,this.availableForGuests(p))
         for(let i=0;i<g.qty;i++)this.stock.reserve(p)
         g.phase='walk'
-        g.at=s.tick+(this.mode==='shopper'?2:4)
+        g.at=s.tick+(this.mode!=='cashier'?2:4)
       }else if(g.phase==='walk'){
         g.phase='wait'
         g.at=s.tick+(g.kind==='趕時間'?6:13)+Math.floor(this.satisfaction/25)
         if(this.mode==='cashier')this.notify(guestAt(g.serial).name+' 到櫃台了')
-      }else if(g.phase==='wait'&&this.mode==='shopper'){
+      }else if(g.phase==='wait'&&(this.mode==='shopper'||this.service?.guest===g)){
         continue
       }else{
         this.release(g)
@@ -345,7 +369,7 @@ export class Business {
       }
     }
     if(s.tick>=s.nextArrival){
-      const browsing=this.mode==='shopper'
+      const browsing=this.mode!=='cashier'
       const capacity=(this.peak?7:5)+Number(s.assets.brand)
       if(!browsing||s.people.length<capacity)this.arrive()
       const interval=browsing?(this.peak?3:5):(this.peak?5:10)
@@ -359,13 +383,16 @@ export class Business {
     }
     if(!this.waiting.length)return
     if(this.mode==='shopper')return
-    if(this.pos.active)return
-    const clerk=this.working('clerk')&&s.tick%2===0
+    const clerk=this.mode==='cashier'&&this.working('clerk')&&s.tick%2===0
+    const guest=this.waiting.find(g=>g!==this.service?.guest)
+    if(!guest)return
     if(clerk||(s.assets.kiosk&&!s.jam&&s.tick%3===0)){
       if(!clerk&&++s.autoCount%4===0){
         s.jam=true
         this.notify('自助機卡住，請到店務排除')
-      }else this.pos.assist(this.takeGuest(),clerk?'staff':'kiosk',this.clock.date)
+      }else if(this.pos.assist(this.takeGuest(guest),clerk?'staff':'kiosk',this.clock.date)){
+        this.onDeparture?.({guest})
+      }
     }
   }
   update(){
