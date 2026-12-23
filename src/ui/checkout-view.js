@@ -4,6 +4,7 @@ import {Checkout,methods,offers} from '../systems/checkout.js'
 import {thumbnail} from './cart-view.js'
 import {stampGoal,stampPrize} from '../systems/business.js'
 import {clerks} from '../world/clerk.js'
+import {forecast,listReward} from '../systems/shopping-list.js'
 
 const el=id=>document.getElementById(id)
 const two=n=>String(n).padStart(2,'0')
@@ -96,6 +97,7 @@ export class CheckoutView {
     this.clerk=clerks[lane].name
     el('posTitle').textContent=guest?'我是收銀員':this.clerk+' 幫你結帳'
     el('greeting').hidden=!!guest
+    el('greeting').classList.remove('warn')
     el('greeting').textContent='歡迎光臨！我來幫你掃描這 '+pos.count+' 件商品。'
     el('cancelSale').textContent=guest?'休息換班':'取消結帳'
     el('endSale').textContent=guest?'休息換班':'關閉收據，繼續購物'
@@ -225,7 +227,10 @@ export class CheckoutView {
     if(!el('tender').hidden){
       this.register.finish(due)
       el('scannedPrice').textContent=money(due)
-      el('greeting').textContent='已幫你裝袋囉！共 '+money(due)+'，請選擇付款方式。'
+      const list=this.hud.business.shopping
+      const warning=forecast(list,this.hud.cart,due)
+      el('greeting').textContent=warning||'已幫你裝袋囉！共 '+money(due)+'，請選擇付款方式。'
+      el('greeting').classList.toggle('warn',list?.status==='active'&&list.spent+due>list.budget)
       el('settle').textContent=({cash:'支付現金',card:'確認刷卡',digital:'確認行動支付'})[this.method]+'　'+money(due)
       this.hint()
     }
@@ -312,7 +317,9 @@ export class CheckoutView {
     this.hud.sync()
     this.register.paid(result.sale.due)
     this.hud.refresh(true)
-    this.hud.chime((this.cashier&&shop.today.combo>=2)||this.hud.business.prizeSale===result.sale.id?'combo':'paid')
+    const list=this.hud.business.shopping
+    const bonus=list?.status==='won'&&list.last===result.sale.id
+    this.hud.chime(bonus||(this.cashier&&shop.today.combo>=2)||this.hud.business.prizeSale===result.sale.id?'combo':'paid')
     this.receipt(result.sale)
     if(el('sales').open)this.history()
   }
@@ -329,7 +336,13 @@ export class CheckoutView {
       el('paySlip').hidden=false
       el('paySlip').textContent=this.clerk+'　'+(sale.change?'找你 '+money(sale.change)+'，請收好！':'謝謝光臨！')+
         (won?'\n集滿 '+stampGoal+' 章！錢包 +'+money(stampPrize):'\n今日集章 '+stamps+' / '+stampGoal)
-      if(won&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      const list=this.hud.business.shopping
+      if(list?.last===sale.id){
+        el('paySlip').textContent+=list.status==='won'?'\n清單完成！錢包 +'+money(listReward):'\n已超出清單預算，明天再試！'
+      }else if(list?.status==='active'){
+        el('paySlip').textContent+='\n清單 '+list.bought.size+' / '+list.ids.length+' · 剩餘預算 '+money(list.budget-list.spent)
+      }
+      if((won||list?.last===sale.id&&list.status==='won')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
         el('paySlip').animate([{transform:'scale(.85)'},{transform:'scale(1.04)'},{transform:'none'}],{duration:470})
       }
     }

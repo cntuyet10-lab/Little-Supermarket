@@ -1,10 +1,12 @@
 import * as T from 'three'
 import {group,box,ball,face,shadow,batch} from './shapes.js'
-import {guestAt} from '../systems/cashier.js'
+import {guestAt,guests} from '../systems/cashier.js'
 import {wardrobe} from './shift.js'
 import {fitFringe} from '../player/appearance.js'
 import {signArt} from './packaging.js'
 import {clearAt} from '../player/trolley.js'
+
+const crowded=(point,avoid)=>avoid?.some((obstacle,i)=>point.distanceToSquared(obstacle)<(i===0?1.21:.81))
 
 // Walking graph at quarter-metre intervals. Every edge stays inside a free aisle.
 export function aisles(fixtures){
@@ -12,11 +14,11 @@ export function aisles(fixtures){
   for(let i=-37;i<=37;i++)for(let j=-40;j<=40;j++){
     if(clearAt(i/4,j/4,fixtures))cells.set(i*100+j,new T.Vector3(i/4,0,j/4))
   }
-  function nearest(point){
+  function nearest(point,avoid){
     let best,dist=Infinity
     for(const [key,v] of cells){
       const d=v.distanceToSquared(point)
-      if(d<dist){dist=d;best=key}
+      if(d<dist&&!crowded(v,avoid)){dist=d;best=key}
     }
     return best
   }
@@ -25,19 +27,24 @@ export function aisles(fixtures){
     for(const n of [key+100,key-100,key+1,key-1])if(cells.has(n))connected.set(n,true)
   }
   for(const key of cells.keys())if(!connected.has(key))cells.delete(key)
-  return (start,end)=>{
-    const a=nearest(start),b=nearest(end)
+  return function findPath(start,end,avoid){
+    const a=nearest(start)
+    const goals=Array.isArray(end)?end:[end]
+    const targets=new Set(goals.map(p=>nearest(p,avoid)))
+    let b
     const queue=[a],parent=new Map([[a,null]])
     for(const key of queue){
-      if(key===b)break
+      if(targets.has(key)){b=key;break}
       for(const n of [key+100,key-100,key+1,key-1]){
         if(cells.has(n)&&!parent.has(n)){
+          if(crowded(cells.get(n),avoid)&&!crowded(cells.get(key),avoid))continue
           queue.push(n)
           parent.set(n,key)
         }
       }
     }
-    if(!parent.has(b))return []
+    // Keep service moving even if the shopper blocks an entire narrow aisle.
+    if(!parent.has(b))return avoid?findPath(start,end):[]
     const route=[]
     for(let key=b;key!==null;key=parent.get(key))route.push(cells.get(key))
     return route.reverse()
@@ -61,7 +68,7 @@ function shopper(root,model,index,job){
   })
   const head=body.getObjectByName('Head')
   const cap=head.children.find(c=>c.children.length>10)
-  const useCap=job||!['glasses','flower'].includes(guest.look)
+  const useCap=job||!['glasses','flower','phones'].includes(guest.look)
   fitFringe(head,useCap)
   if(!useCap)cap?.removeFromParent()
   if(!job){
@@ -98,13 +105,14 @@ function shopper(root,model,index,job){
   }
   lod.addLevel(batch(far),12,.08)
   shadow(actor,0,.012,0,1.25,.86)
-  actor.scale.setScalar(.89)
+  actor.scale.setScalar(job?.93:.86+(index%4)*.044)
   actor.visible=false
   return {actor,body,basket,bag,route:[]}
 }
 
 export class Traffic {
-  constructor(scene,model,fixtures){
+  constructor(scene,model,fixtures,avoid){
+    this.avoid=avoid
     this.root=group(scene)
     this.model=model.clone()
     this.model.traverse(m=>{if(m.isMesh)m.material=m.material.clone()})
@@ -126,8 +134,16 @@ export class Traffic {
   relayout(){
     this.route=aisles(this.fixtures)
     this.shelves=new Map()
+    this.stops=[]
     for(const {node,slots} of this.fixtures){
       if(node===this.outlet)continue
+      const fronts=slots.filter(slot=>slot.row===0)
+      const start=fronts[Math.floor(fronts.length*.28)]
+      if(start){
+        const point=start.center.clone().addScaledVector(start.normal,1.05).setY(0)
+        const end=this.route(new T.Vector3(0,0,9),point).at(-1)
+        if(end)this.stops.push(end)
+      }
       for(const slot of slots){
         const target=slot.center.clone().addScaledVector(slot.normal,.72).setY(0)
         if(this.shelves.has(slot.product.id)&&!clearAt(target.x,target.z,this.fixtures))continue
@@ -151,6 +167,10 @@ export class Traffic {
     if(this.packer)this.packer.key=null
   }
   sync(s){
+    if(this.today!==s.today){
+      this.today=s.today
+      this.opening=true
+    }
     this.outlet.visible=s.assets.outlet
     this.board.visible=!s.assets.outlet
     this.kiosk.visible=s.assets.kiosk
@@ -161,14 +181,25 @@ export class Traffic {
     this.promo.rotation.y=promo.angle
   }
   depart({guest}){
-    const npc=this.pool.get(guest.serial%6)
+    const npc=this.pool.get(guest.serial%guests.length)
     if(npc?.serial!==guest.serial)return
-    npc.route=this.route(npc.actor.position,new T.Vector3(0,0,9.8))
+    this.plan(npc,new T.Vector3(0,0,9.8))
     npc.leaving=true
     npc.bag.visible=true
     npc.basket.visible=false
   }
+  plan(npc,goal){
+    npc.goal=goal
+    npc.route=this.route(npc.actor.position,goal,this.avoid)
+    npc.lastPlayer=this.avoid?.[0].clone()
+  }
   walk(npc,dt,time){
+    // Replan only when the player moves across this path, never block the player's controls.
+    if(npc.lastPlayer&&npc.lastPlayer.distanceToSquared(this.avoid[0])>.16){
+      const nearby=npc.actor.position.distanceToSquared(this.avoid[0])<6.25
+      if(nearby||npc.route.some(p=>crowded(p,this.avoid)))this.plan(npc,npc.goal)
+      else npc.lastPlayer.copy(this.avoid[0])
+    }
     const {actor,body,route}=npc
     let step=dt*2.4
     while(route.length&&step>0){
@@ -187,27 +218,34 @@ export class Traffic {
     const used=new Set()
     let index=0
     for(const g of s.people){
-      const slot=g.serial%6
+      const slot=g.serial%guests.length
       if(!this.pool.has(slot))this.pool.set(slot,shopper(this.root,this.model,slot))
       const npc=this.pool.get(slot)
       const {actor}=npc
       used.add(slot)
+      const pick=g.phase==='pick'
+      const visit=pick?Math.max(0,Math.floor((g.at-s.tick)/4)):0
+      const stop=(slot+visit*3)%this.stops.length
+      const target=pick?(visit?this.stops[stop]:this.shelves.get(g.id)):
+        lane.localToWorld(new T.Vector3(.43,0,1.34+1.11*index++))
       if(npc.serial!==g.serial){
-        actor.position.set(0,0,9)
+        // The initial crowd starts in separate aisles. Later arrivals use the door.
+        const stops=this.stops.filter(p=>!crowded(p,this.avoid))
+        if(stops.length&&(npc.serial===null||this.opening))actor.position.copy(stops[slot%stops.length])
+        else actor.position.set(0,0,9)
         npc.leaving=npc.bag.visible=false
         npc.basket.visible=true
         npc.serial=g.serial
         npc.key=null
       }
       actor.visible=true
-      const pick=g.phase==='pick'
-      const target=pick?this.shelves.get(g.id):lane.localToWorld(new T.Vector3(.43,0,1.34+1.11*index++))
-      const key=pick?g.id:lane.id+'-'+index
+      const key=pick?(visit?'visit-'+stop:g.id):lane.id+'-'+index
       if(npc.key!==key){
         npc.key=key
-        npc.route=this.route(actor.position,target)
+        this.plan(npc,target)
       }
       this.walk(npc,dt,time)
+      if(pick&&!npc.route.length)actor.rotation.y+=Math.sin(time*1.8+slot)*dt*.45
       if(!pick&&!npc.route.length){
         actor.rotation.y=lane.rotation.y
         if(index===1&&g.phase==='wait')arrived=true
@@ -219,6 +257,7 @@ export class Traffic {
         npc.actor.visible=true
       }else npc.actor.visible=false
     }
+    this.opening=false
     this.arrived=arrived
     if(!business.working('packer')){
       if(this.packer)this.packer.actor.visible=false
@@ -230,7 +269,7 @@ export class Traffic {
     const key=Math.floor(time/14)%this.shelves.size
     if(npc.key!==key){
       if(npc.key==null)a.position.set(0,0,9)
-      npc.route=this.route(a.position,[...this.shelves.values()][key])
+      this.plan(npc,[...this.shelves.values()][key])
       npc.key=key
     }
     this.walk(npc,dt,time)

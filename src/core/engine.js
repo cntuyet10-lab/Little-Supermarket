@@ -90,6 +90,7 @@ export async function start(canvas) {
     tick(elapsed,dt,time)
     sky.update(time,dt)
     if(hud.checkout.open){
+      hud.list.guide.root.visible=false
       player.node.visible=trolley.node.visible=false
       marker.group.visible=false
       hud.checkout.update(dt)
@@ -103,6 +104,7 @@ export async function start(canvas) {
     camera.update(dt,pos,fixtures)
     const yaw=player.heading??0
     interaction.update(pos,camera.aiming?camera.yaw:yaw,camera.pitch)
+    hud.list.navigate(pos,camera.yaw,time)
     player.revealSelection(dt,camera.camera,interaction.selected)
     marker.update(interaction.selected,time,interaction.product&&!cart.stock.left(interaction.product))
     hud.prompt()

@@ -98,7 +98,7 @@ export class Office {
     if(s.misplaced)c.append(row(products[s.misplaced].name+' 放錯架','顧客找不到這件商品',action('歸位',()=>{s.misplaced=null;this.commit('商品已放回正確貨架')})))
     c.append(row('清潔度 '+s.clean+'%','環境整潔可以增加顧客耐心',
       action('清掃',()=>{s.clean=100;this.commit('賣場煥然一新')},s.clean===100)))
-    c.append(node('h3','賣場顧客'))
+    c.append(node('h3','賣場顧客 · '+s.people.length+' 人'))
     if(b.mode==='shopper')c.append(node('p','店員自動服務其他顧客，你只需要結自己的帳。'))
     for(const g of s.people){
       const phase={pick:'挑選中',walk:'前往櫃台',wait:b.mode==='shopper'?

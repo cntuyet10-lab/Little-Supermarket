@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Cart} from '../src/systems/cart.js'
 import {Checkout} from '../src/systems/checkout.js'
 import {GameClock} from '../src/systems/clock.js'
-import {guestOrder,tenderFor} from '../src/systems/cashier.js'
+import {guestOrder,tenderFor,guests} from '../src/systems/cashier.js'
 import {Business,goods,profit} from '../src/systems/business.js'
 import {SaveSlot,saveKey,snapshot,restore,validate} from '../src/systems/save.js'
 import {products,setPrice} from '../src/systems/products.js'
@@ -190,7 +190,7 @@ test('walk-in customer, queued customer and next cashier have separate identitie
   const paid=scan(b,first)
   b.arrive()
   const g=b.s.people[0]
-  assert.notEqual(g.serial%6,0)
+  assert.notEqual(g.serial%guests.length,0)
   b.pos.pay('cash',paid,b.clock.date,paid-b.pos.totals.due)
   const second=b.customer()
   assert.notEqual(second.guest.name,first.guest.name)

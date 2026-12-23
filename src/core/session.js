@@ -6,6 +6,7 @@ import {snapshot,restore,SaveSlot} from '../systems/save.js'
 import {Welcome} from '../ui/welcome.js'
 import {Office} from '../ui/office.js'
 import {Traffic} from '../world/traffic.js'
+import {ListView} from '../ui/list-view.js'
 import {updateTags} from '../world/packaging.js'
 import {clearAt} from '../player/trolley.js'
 
@@ -13,9 +14,10 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
   const slot=new SaveSlot()
   const layout=new Layout(fixtures,player.physics)
   hud.cloud=new Cloud(hud,slot,layout)
-  const traffic=new Traffic(scene,player.model,fixtures)
+  const traffic=new Traffic(scene,player.model,fixtures,[player.node.position,trolley.node.position])
   const business=hud.business=new Business(hud.cart,hud.checkout.pos,clock,msg=>hud.toast(msg))
   business.onDeparture=task=>traffic.depart(task)
+  hud.list=new ListView(hud,traffic,scene)
   hud.office=new Office(hud,business)
   business.onBreak=()=>{
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -33,6 +35,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
   const badge=document.getElementById('queueBadge')
   let active=false,replace=false,timer=0,warning=''
   hud.sync=()=>{
+    business.openShopping()
     updateTags()
     traffic.sync(business.s)
     hud.forecast.update()
@@ -64,6 +67,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     player.physics.world.step()
     player.node.position.set(x,0,z)
     player.heading=trolley.angle=angle
+    trolley.update(player.node.position)
     player.speed.set(0,0,0)
     camera.focus.set(x,1.62,z)
     camera.yaw=camera.targetYaw=yaw
@@ -100,6 +104,7 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
     if(replace)hud.cloud.stop()
     active=true
     register.staff(business,null,0)
+    trolley.update(player.node.position)
     hud.sync()
     hud.refresh(true)
     if(mode==='cashier')hud.checkout.serve()

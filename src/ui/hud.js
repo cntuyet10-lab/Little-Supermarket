@@ -131,6 +131,7 @@ export class HUD {
     el('clear').hidden=!cart.count
     el('total').textContent=money(cart.total)
     this.view.render()
+    this.list?.render()
     if(this.business)this.stampCard()
     this.save?.()
     if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){

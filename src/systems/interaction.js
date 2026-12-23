@@ -29,7 +29,8 @@ export class Interaction {
         if(to.dot(slot.normal)>=0 || to.length()>1.55)continue
         const alignment=to.clone().normalize().dot(look)
         if(alignment<.38 || look.dot(slot.normal)>-.18)continue
-        const score=to.length()+1.05*(1-alignment)
+        const tracked=this.preferred&&slot.stack.some(s=>s.product===this.preferred)
+        const score=to.length()+1.05*(1-alignment)-(tracked?.85:0)
         if(score<best) {best=score;column=slot}
       }
     }
@@ -43,6 +44,7 @@ export class Interaction {
       // Collapse duplicate SKUs, preferring the row closest to the camera tilt.
       const sorted=[...column.stack].sort((a,b)=>Math.abs(a.row-row)-Math.abs(b.row-row))
       for(const slot of sorted) if(!this.options.some(s=>s.product===slot.product)) this.options.push(slot)
+      this.index=Math.max(0,this.options.findIndex(slot=>slot.product===this.preferred))
     }
   }
   cycle(delta) {

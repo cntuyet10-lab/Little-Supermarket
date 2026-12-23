@@ -1,6 +1,7 @@
 import {products,setPrice} from './products.js'
 import {Cart} from './cart.js'
 import {guestAt,guestOrder,guests} from './cashier.js'
+import {drawList,progress,listReward} from './shopping-list.js'
 
 export const goods=Object.values(products)
 export const stampGoal=3,stampPrize=25
@@ -41,6 +42,27 @@ export class Business {
   }
   get stock(){return this.cart.stock}
   get day(){return this.s.reports.length}
+  get shopping(){
+    return progress(this.s.today.list,this.pos.receipts)
+  }
+  openShopping(){
+    if(this.mode!=='shopper')return
+    const s=this.s
+    if(!s.today.list){
+      const list=drawList(this.cart,s.reports.at(-1)?.list,this.pos.receipts.length)
+      if(list)s.today.list=list
+    }
+    if(s.today.opened)return
+    s.today.opened=true
+    // Spread initial shoppers through the aisles with staggered times to pick.
+    const target=this.peak?7:5
+    while(s.people.length<target&&this.arrive(true)){}
+    s.nextArrival=s.tick+(this.peak?4:6)
+  }
+  availableForGuests(p,list=this.shopping){
+    const keep=list?.status==='active'&&list.ids.includes(p.id)&&!list.bought.has(p.id)&&!this.cart.items.has(p)
+    return Math.max(0,this.stock.left(p)-Number(!!keep))
+  }
   get event(){return events[this.day%events.length]}
   get peak(){return [11,12,17,18,19].includes(this.clock.hour)}
   get level(){return 1+Number(this.pos.stats.transactions>=3)+Number(this.day>=2&&this.pos.stats.transactions>=7)+Number(this.day>=4&&this.pos.stats.transactions>=15)}
@@ -158,6 +180,10 @@ export class Business {
   record(sale){
     const s=this.s,d=s.today
     d.served++
+    if(sale.role==='shopper'){
+      const list=this.shopping
+      if(list?.last===sale.id&&list.status==='won')this.cart.balance+=listReward
+    }
     if(sale.role==='shopper'&&sale.due>0){
       const previous=this.stampsToday(sale)
       if(previous.size<stampGoal&&this.stamps.size>=stampGoal){
@@ -180,7 +206,8 @@ export class Business {
     }
     if(d.served%5===0&&!s.misplaced)s.misplaced=sale.lines[0].id
     if(d.served%7===0){
-      const p=goods.find(p=>this.stock.left(p)&&p.type==='bottle')
+      const list=this.shopping
+      const p=goods.find(p=>p.type==='bottle'&&this.availableForGuests(p,list))
       if(p){
         this.stock.reserve(p)
         this.consume(p,1)
@@ -229,29 +256,37 @@ export class Business {
   customer(){
     const queued=this.takeGuest()
     if(queued)return queued
-    const order=guestOrder(this.stock,this.pos.served)
+    const list=this.shopping
+    const order=guestOrder(this.stock,this.pos.served,p=>this.availableForGuests(p,list))
     if(order)order.guest=guestAt(this.nextIdentity(this.pos.served))
     return order
   }
-  arrive(){
+  arrive(opening=false){
     const s=this.s
+    if(s.people.length>=8)return false
+    const list=this.shopping
     s.serial=this.nextIdentity(Math.max(s.serial,this.pos.served))
     const serial=s.serial++
     const hurry=serial%3===1,bulk=this.event==='限時搶購日'||serial%3===2
     const pool=[]
     for(const p of goods){
-      if(!this.stock.left(p)||s.misplaced===p.id)continue
+      if(!this.availableForGuests(p,list)||s.misplaced===p.id)continue
       const focus=[p.type==='fruit',p.category==='零食',p.category==='乳品'][s.zone]
       const hot=this.clock.weather>=3?['coffee','noodles','tea']:['ice','water','juice']
       const weight=2+(focus?3:0)+(hot.includes(p.id)?5:0)+(s.assets.outlet&&['jam','oil'].includes(p.id)?6:0)
         +(this.event==='親子野餐日'&&['bread','apple'].includes(p.id)?6:0)
         +Math.round(10*(1-p.price/p.base))
-      for(let i=0;i<weight;i++)pool.push(p.id)
+      for(let i=0;i<Math.max(1,weight);i++)pool.push(p.id)
     }
-    if(!pool.length||s.people.length>=6){s.today.lost++;return}
+    if(!pool.length){if(!opening)s.today.lost++;return false}
     const id=pool[(serial*47+this.day*23+11)%pool.length]
+    const browsing=this.mode==='shopper'
+    const delay=browsing?2+Math.min(6,s.people.length)*(this.peak?3:5):4
+    const lastPick=s.people.filter(g=>g.phase==='pick').at(-1)
+    const at=Math.max(s.tick+delay,browsing&&lastPick?lastPick.at+3:0)
     s.people.push({serial,id,qty:bulk?2:1,kind:hurry?'趕時間':bulk?'搶購':'一般',
-      phase:'pick',at:s.tick+(this.mode==='shopper'?2:4)})
+      phase:'pick',at})
+    return true
   }
   release(g){
     if(g.phase!=='pick')this.stock.restore(products[g.id],g.qty)
@@ -291,8 +326,8 @@ export class Business {
     for(const g of [...s.people]){
       if(g.at>s.tick)continue
       const p=products[g.id]
-      if(g.phase==='pick'&&this.stock.left(p)&&s.misplaced!==p.id){
-        g.qty=Math.min(g.qty,this.stock.left(p))
+      if(g.phase==='pick'&&this.availableForGuests(p)&&s.misplaced!==p.id){
+        g.qty=Math.min(g.qty,this.availableForGuests(p))
         for(let i=0;i<g.qty;i++)this.stock.reserve(p)
         g.phase='walk'
         g.at=s.tick+(this.mode==='shopper'?2:4)
@@ -310,9 +345,11 @@ export class Business {
       }
     }
     if(s.tick>=s.nextArrival){
-      this.arrive()
-      const interval=this.mode==='shopper'?(this.peak?4:7):(this.peak?6:13)
-      s.nextArrival=s.tick+Math.max(3,interval-(s.assets.brand?2:0)+(s.clean<35?3:0))
+      const browsing=this.mode==='shopper'
+      const capacity=(this.peak?7:5)+Number(s.assets.brand)
+      if(!browsing||s.people.length<capacity)this.arrive()
+      const interval=browsing?(this.peak?3:5):(this.peak?5:10)
+      s.nextArrival=s.tick+Math.max(2,interval-(s.assets.brand?1:0)+(s.clean<35?1:0))
     }
     if(this.working('packer')&&s.tick%6===0){
       for(const p of goods)this.restock(p)
@@ -359,7 +396,10 @@ export class Business {
   closeDay(){
     this.service=null
     const s=this.s,d=s.today
-    for(const g of [...s.people]){this.release(g);d.lost++}
+    for(const g of [...s.people]){
+      this.release(g)
+      if(this.mode!=='shopper')d.lost++
+    }
     s.reports.push(d)
     this.discardExpired(d)
     s.today=dayBook()
@@ -371,6 +411,7 @@ export class Business {
     this.clock.minutes=this.day*1440+540
     this.minute=this.clock.minutes
     this.reprice()
+    this.openShopping()
     this.notify('日結完成 · 第 '+(this.day+1)+' 天開店')
     return d
   }

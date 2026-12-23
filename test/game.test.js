@@ -1,5 +1,6 @@
 import {Layout} from '../src/world/layout.js'
 import {aisles,Traffic} from '../src/world/traffic.js'
+import {Guide} from '../src/world/guide.js'
 import {makeShopper} from '../src/player/model.js'
 import {Business} from '../src/systems/business.js'
 import {Checkout} from '../src/systems/checkout.js'
@@ -249,11 +250,27 @@ test('clerks stay on rotated registers and scan a real NPC basket before the sho
   const edit=structuredClone(layout.defaults)
   edit[5][2]=90
   assert.equal(layout.apply(edit),'')
-  const traffic=new Traffic(scene,model,racks)
+  const avoid=[new Vector3(0,0,5.55),new Vector3(.55,0,5.04)]
+  const traffic=new Traffic(scene,model,racks,avoid)
   const cart=new Cart()
   const b=new Business(cart,new Checkout(cart),new GameClock())
   b.mode='shopper'
   b.onDeparture=task=>traffic.depart(task)
+  b.openShopping()
+  traffic.sync(b.s)
+  traffic.update(b,0,0)
+  assert.equal(traffic.pool.size,5)
+  assert.equal(new Set([...traffic.pool.values()].map(n=>n.actor.position.toArray().join())).size,5)
+  const guide=new Guide(scene,traffic)
+  for(const p of Object.values(products)){
+    guide.track(p)
+    const info=guide.update(new Vector3(0,0,5.55),0,0)
+    assert.ok(info?.distance>0,p.id)
+    assert.ok(guide.dots.count>0)
+    assert.ok(guide.path.every(v=>clearAt(v.x,v.z,racks)))
+  }
+  guide.track(null)
+  assert.equal(guide.root.visible,false)
   view.staff(b,null,0)
   for(const [lane,{clerk}] of view.displays){
     assert.equal(clerk.root.parent,lane)
@@ -265,6 +282,10 @@ test('clerks stay on rotated registers and scan a real NPC basket before the sho
   for(let i=1;i<=790;i++){
     if(i%100===0)b.step()
     traffic.update(b,.05,i*.05)
+    for(const {actor} of traffic.pool.values())if(actor.visible){
+      assert.ok(actor.position.distanceTo(avoid[0])>1)
+      assert.ok(actor.position.distanceTo(avoid[1])>.8)
+    }
     b.serveQueue(.05,traffic.arrived)
     view.staff(b,null,i*.05)
     if(view.background.beam.visible&&view.background.moving.parent){

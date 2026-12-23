@@ -201,13 +201,13 @@ test('wallet floors at zero and cancellation never refunds mistakes or pays a wa
   assert.equal(cart.stock.left(products.milk),10)
 })
 
-test('six distinct guests rotate with no consecutive repeats and rewards never inflate revenue',()=>{
-  assert.equal(new Set(guests.map(g=>g.look)).size,6)
-  assert.equal(new Set(guests.map(g=>g.name)).size,6)
+test('ten distinct guests rotate with no consecutive repeats and rewards never inflate revenue',()=>{
+  assert.equal(new Set(guests.map(g=>g.look)).size,10)
+  assert.equal(new Set(guests.map(g=>g.name)).size,10)
   const cart=new Cart()
   const pos=new Checkout(cart)
   let total=0,previous
-  for(let i=0;i<9;i++){
+  for(let i=0;i<guests.length+3;i++){
     const guest=guestOrder(cart.stock,pos.served)
     pos.start(2,guest)
     while(!pos.ready)pos.scan()

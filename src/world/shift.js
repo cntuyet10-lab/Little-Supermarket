@@ -1,15 +1,30 @@
 import {fitFringe} from '../player/appearance.js'
-import {TorusGeometry,Mesh} from 'three'
+import {TorusGeometry,ConeGeometry,Mesh} from 'three'
+import {guests} from '../systems/cashier.js'
 import {group,shadow,box,ball,paint} from './shapes.js'
 
 export function wardrobe(head){
   const styles={}
-  for(const key of ['cap','rabbit','glasses','bear','flower','panda']){
+  for(const {look:key} of guests){
     const g=styles[key]=group(head)
     g.visible=false
   }
   const ring=new TorusGeometry(.119,.014,8,32)
+  const band=new Mesh(new TorusGeometry(.461,.043,8,32,Math.PI),paint(0x423361))
+  band.position.y=.01
+  styles.phones.add(band)
+  box(styles.sprout,0x357347,0,.66,0,.036,.23,.038,.013)
+  ball(styles.bow,0xffbe34,0,.44,-.34,.151,.157,.113)
   for(const side of [-1,1]){
+    ball(styles.sprout,side===1?0x51c946:0x8ad12e,.11*side,.755,0,.284,.133,.121,16).rotation.z=side*.55
+    ball(styles.bow,0xf3496b,.146*side,.46,-.318,.24,.263,.13,16).rotation.z=side*.32
+    const tip=new Mesh(new ConeGeometry(.17,.31,4),paint(0xff8624))
+    tip.position.set(.315*side,.54,.012)
+    tip.rotation.z=-side*.32
+    styles.cat.add(tip)
+    ball(styles.cat,0xffc4b5,.319*side,.538,-.087,.113,.126,.048,14)
+    ball(styles.phones,0xa275f3,.442*side,.003,-.043,.189,.307,.304,16)
+    ball(styles.phones,0xffd73c,.512*side,.003,-.043,.086,.18,.181,12)
     const ear=group(styles.rabbit,side*.175,.502,.04)
     ear.rotation.z=-side*.19
     ball(ear,0xfff5ee,0,.108,0,.177,.445,.126,18)
@@ -77,7 +92,7 @@ export class Shift {
   }
   dress(guest){
     for(const {color,part} of this.fabrics)color.setHex(guest[part])
-    if(this.cap)this.cap.visible=!['glasses','flower'].includes(guest.look)
+    if(this.cap)this.cap.visible=!['glasses','flower','phones'].includes(guest.look)
     fitFringe(this.head,this.cap?.visible)
     for(const [key,group] of Object.entries(this.styles))group.visible=key===guest.look
     this.arrival=null

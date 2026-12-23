@@ -105,6 +105,7 @@ test('daily stamps count distinct paid shopper purchases once across reloads and
   assert.equal(b.cart.balance,1860)
   b.closeDay()
   assert.equal(b.stamps.size,0)
+  b.s.today.list={ids:['rice','tea','coffee'],budget:400,start:b.pos.receipts.length}
   buy(['banana','milk','water'])
   assert.equal(b.cart.balance,1815)
   validate(save(b))

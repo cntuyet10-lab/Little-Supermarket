@@ -20,6 +20,7 @@ export function controls(canvas,camera,hud,interaction,pick) {
     }
     if(e.ctrlKey||e.metaKey||e.altKey) return
     if(e.code==='KeyM')hud.office.show()
+    else if(e.code==='KeyQ')hud.list.toggle()
     else if(e.code==='KeyL')hud.learning.show()
     else if(e.code==='KeyR') hud.menu.choose()
     else if(e.code==='KeyB')hud.designer.show()

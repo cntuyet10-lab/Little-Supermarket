@@ -2,6 +2,7 @@ import {products,setPrice} from './products.js'
 import {methods,quote} from './checkout.js'
 import {goods,initialBusiness,rates} from './business.js'
 import {dyes,hairNames,genders,outfits} from '../player/styles.js'
+import {listSize} from './shopping-list.js'
 
 export const saveKey='little-supermarket.slot.v1'
 const backupKey=saveKey+'.previous'
@@ -52,7 +53,17 @@ export function validate(data){
     check(k==='claimed'?typeof d[k]==='boolean':int(d[k]))
   check(days.reduce((sum,d)=>sum+d.revenue,0)===sales.reduce((sum,s)=>sum+s.due,0))
   check(days.reduce((sum,d)=>sum+d.served,0)===sales.length)
-  check(book.people.length<=6)
+  let offset=0
+  for(const day of days){
+    check(day.opened===undefined||typeof day.opened==='boolean')
+    if(day.list!==undefined){
+      const {ids,budget,start}=day.list
+      check(Array.isArray(ids)&&ids.length===listSize&&new Set(ids).size===listSize&&ids.every(sku))
+      check(int(budget,2000)&&budget>0&&int(start,offset+day.served)&&start>=offset)
+    }
+    offset+=day.served
+  }
+  check(book.people.length<=8)
   for(const g of book.people){
     check(sku(g.id)&&int(g.serial)&&int(g.qty,2)&&g.qty&&int(g.at)&&['pick','walk','wait'].includes(g.phase))
     check(['趕時間','搶購','一般'].includes(g.kind))
