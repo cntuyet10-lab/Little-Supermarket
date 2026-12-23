@@ -1,0 +1,72 @@
+#identity,.quickLinks,.buildRow,#legend{display:flex;gap:8px}
+#identity{margin:12px auto 4px}
+#identity button{display:flex;align-items:center;justify-content:center;flex:1;gap:7px;padding:10px 0;background:#f6edd9;color:#695239;border:2px solid #eed9b0;border-radius:15px}
+#identity button[aria-pressed=true]{background:#d3f6e7;border-color:#108675;color:#006957;box-shadow:0 2px #0a7869}
+#identity svg{width:21px;height:21px}
+#identityHint,.quickLinks{text-align:center;font-size:13px;color:#647569;justify-content:center}
+#identityHint{margin-top:9px}
+.quickLinks{margin-top:15px}
+.quickLinks button{color:#0b7967;font-size:14px;padding:4px 9px}
+.secondary{background:#d8f3e3;color:#196757;margin-top:10px}
+#designer{width:min(94vw,885px);max-height:95dvh}
+.planGrid{display:grid;grid-template-columns:1fr minmax(210px,32%);gap:24px;align-items:center;margin-top:15px}
+#floorplan{position:relative;aspect-ratio:20/22;width:min(100%,67vh);margin:auto;border:4px solid #458779;border-radius:12px;background-color:#fff0d1;background-image:linear-gradient(#ddbf9059 1px,transparent 1px),linear-gradient(90deg,#ddbf9059 1px,transparent 1px);background-size:5% 4.54545%;touch-action:none}
+#floorplan button{position:absolute;display:grid;place-items:center;padding:0;cursor:grab;border-radius:5px;background:#d68640;color:white;transition:none;box-shadow:inset 0 0 0 1px #74503144;font-size:clamp(10px,1.7vw,13px);touch-action:none}
+#floorplan button:after{content:"";position:absolute;bottom:2px;left:12%;width:76%;height:2px;border-radius:3px;background:#fffc}
+#floorplan button:active{cursor:grabbing}
+#floorplan button[aria-pressed=true]{outline:3px solid #0f584b;z-index:3;filter:brightness(1.12)}
+#floorplan button.invalid{outline-color:#d43e2a;background:#f46651}
+#floorplan .cold,#legend b:nth-child(2){background-color:#3788bb}
+#floorplan .till,#legend b:last-child{background-color:#0e927c}
+#floorplan i{position:absolute;width:4%;aspect-ratio:1;background:#75b443;transform:translate(-50%,-50%);border-radius:50%}
+#floorplan span{position:absolute;top:93%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:#835d34;background:#ffda81;border-radius:8px;padding:4px}
+#floorplan span+span{top:75%;background:#fff9ee;border:1px dashed #b29667}
+#legend b{background:#d68640;color:white;font-size:13px;padding:4px 8px;border-radius:7px}
+#buildTools select,#buildTools input{width:100%;font:inherit;margin:12px 0}
+#buildTools select{background:#f5ebcc;border:none;border-radius:10px;color:inherit;padding:9px}
+#buildCoords{font-size:14px;display:block;margin-bottom:10px}
+.buildRow button{background:#e2f2e4;border-radius:11px;padding:8px 3px;font-size:14px;flex:1}
+.buildRow [data-arrow]{font-size:20px}
+#buildHint{min-height:40px;line-height:1.5;margin:11px 0}
+#buildApply{margin-top:15px}
+#designer button:disabled{opacity:.45;cursor:default}
+#buildHint.problem{color:#ad3423}
+@media(max-height:820px){
+  #welcome fieldset{margin:6px 0}
+  #welcome legend{padding-bottom:3px}
+  #welcome .choices:not(.swatches) button{padding:4px 0}
+  #welcome .choices svg{height:34px}
+  #startGame{margin-top:13px;padding:9px}
+  #identity button{padding:7px 0}
+  .quickLinks{margin-top:9px}
+  .closet{padding-bottom:12px}
+  .awning{height:26px;margin-bottom:6px}
+}
+@media(max-width:650px){
+  #designer{padding:14px}
+  .planGrid{grid-template-columns:1fr;gap:12px}
+  #floorplan{max-width:40vh}
+  #buildTools{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7px}
+  #buildTools select,#buildTools input,#buildHint,#buildCoords,#buildApply{margin:0;font-size:12px}
+  #buildTools select,#buildApply{padding:8px}
+  #buildTools .buildRow button{font-size:13px}
+  #buildHint{grid-column:1/-1;min-height:20px}
+  #legend{display:none}
+  #identity button{font-size:14px;padding:5px 0}
+  #identityHint{font-size:12px}
+  #identity{margin:7px 0}
+  #portrait{height:clamp(158px,calc(100dvh - 685px),310px)}
+  #welcome #looks fieldset{margin:4px 0}
+  #welcome #looks .choices svg{height:28px}
+  #welcome #looks fieldset:not(:has(.swatches)) legend{padding-bottom:1px}
+  #welcome #startGame{margin:9px 0 0}
+  #startLayout{padding:8px 0 16px}
+  .quickLinks{margin-top:6px}
+}
+#driveMessage{white-space:pre-line;line-height:1.65;background:#edf5dd;color:#285a47;border-radius:13px;padding:12px;margin:12px 0;font-size:14px}
+#cloudDialog small{display:block;margin-top:14px;color:#56716b}
+#cloudDialog button:disabled{filter:grayscale(.85);opacity:.6;cursor:default}
+#cloudDialog .buildRow button{font-size:15px}
+#cloudDialog p{margin:10px 0}
+#cloudDialog button.big{padding:10px}
+#cloudDialog #driveOK{background:#107968}

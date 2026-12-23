@@ -46,7 +46,14 @@ export class Checkout {
   }
   // Staff and kiosks use the same scan, payment and receipt pipeline.
   assist(customer,role,date){
-    if(this.active||!['staff','kiosk'].includes(role)||!this.start(2,customer))return false
+    if(this.active){
+      // The staffed lane can settle while the player uses self checkout.
+      const second=new Checkout(this.cart)
+      second.#sales=this.#sales
+      second.onSale=this.onSale
+      return second.assist(customer,role,date)
+    }
+    if(!['staff','kiosk'].includes(role)||!this.start(2,customer))return false
     while(!this.ready)this.scan()
     this.#session.assist=role
     const result=this.pay('digital',null,date)

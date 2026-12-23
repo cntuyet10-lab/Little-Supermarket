@@ -25,7 +25,7 @@ export class HUD {
     el('pay').onclick=()=>this.checkout.start()
     this.refresh()
   }
-  get paused(){return this.office?.open||this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
+  get paused(){return this.designer?.open||this.cloud?.open||this.office?.open||this.menu?.open||this.forecast?.open||this.panel.open||this.checkout?.open||this.learning?.open}
   unlockAudio(){
     if(!el('sound').checked||!window.AudioContext)return
     try{

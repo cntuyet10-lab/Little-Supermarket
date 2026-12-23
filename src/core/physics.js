@@ -13,7 +13,7 @@ export class Physics {
     this.shape=this.world.createCollider(RAPIER.ColliderDesc.capsule(.265,.59),this.body)
   }
   obstacle(x,z,w,d) {
-    this.world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,2.8,d/2).setTranslation(x,2.8,z))
+    return this.world.createCollider(RAPIER.ColliderDesc.cuboid(w/2,2.8,d/2).setTranslation(x,2.8,z))
   }
   move(dx,dz) {
     const p=this.body.translation()

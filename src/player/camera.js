@@ -1,5 +1,12 @@
 import * as T from 'three'
 
+function obstacle(ray,fixture,hit){
+  const f=fixture.footprint
+  if(!f)return ray.intersectBox(fixture.bounds,hit)
+  const local=ray.clone().applyMatrix4(f.inverse)
+  if(!local.intersectBox(f.box,hit))return null
+  return hit.applyMatrix4(fixture.node.matrixWorld)
+}
 export class FollowCamera {
   constructor() {
     this.camera=new T.PerspectiveCamera(51,1,.055,75)
@@ -32,7 +39,7 @@ export class FollowCamera {
     const ray=new T.Ray(origin,dir)
     const hit=new T.Vector3()
     for(const f of fixtures){
-      if(ray.intersectBox(f.bounds,hit)) distance=Math.min(distance,origin.distanceTo(hit))
+      if(obstacle(ray,f,hit)) distance=Math.min(distance,origin.distanceTo(hit))
     }
     distance=Math.max(.09,distance)
     this.radius??=distance
@@ -49,7 +56,7 @@ export class FollowCamera {
     const shoulder=new T.Ray(eye,side)
     let offset=.95*(1-close)
     for(const f of fixtures){
-      if(shoulder.intersectBox(f.bounds,hit))offset=Math.min(offset,Math.max(0,hit.distanceTo(eye)-.12))
+      if(obstacle(shoulder,f,hit))offset=Math.min(offset,Math.max(0,hit.distanceTo(eye)-.12))
     }
     eye.addScaledVector(side,offset)
     eye.x=T.MathUtils.clamp(eye.x,-9.63,9.63)

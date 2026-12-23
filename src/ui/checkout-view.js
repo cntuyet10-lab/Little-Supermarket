@@ -44,8 +44,7 @@ export class CheckoutView {
     el('hundred').onclick=()=>this.cash((this.amount()||0)+100)
     el('payRule').textContent='成交 +'+money(wage)+'　每次找錯 −'+money(penalty)+'（扣至 0 元）'
     el('change').oninput=()=>this.error()
-    el('role').onclick=()=>this.serve()
-    el('nextGuest').onclick=()=>{this.close();this.serve()}
+    el('nextGuest').onclick=()=>{this.close(true);this.serve()}
     el('settle').onclick=()=>this.awaitingScan?this.scanNext():this.settle()
     el('cancelSale').onclick=el('endSale').onclick=()=>this.close()
     this.dialog.oncancel=e=>{e.preventDefault();this.close()}
@@ -53,10 +52,10 @@ export class CheckoutView {
   }
   get open(){return this.dialog.open}
   serve(){
-    if(this.hud.paused)return
-    const counter=this.hud.interaction.counter??this.register.displays.keys().next().value
+    if(this.hud.paused||this.hud.business.mode!=='cashier')return
+    const counter=this.register.displays.keys().next().value
     const guest=this.hud.business.customer()
-    if(!guest)return this.hud.toast('貨架已空，暫無顧客')
+    if(!guest)return this.hud.menu.choose(false,'貨架已空，請先在店務中心補貨')
     this.start(counter,guest)
   }
   start(counter=this.hud.interaction.counter,guest=null){
@@ -78,8 +77,8 @@ export class CheckoutView {
     }
     this.awaitingScan=this.scanning=false
     el('posTitle').textContent=guest?'我是收銀員':'自助結帳'
-    el('cancelSale').textContent=guest?'回去購物':'取消結帳'
-    el('endSale').textContent=guest?'關閉收據，回去購物':'關閉收據，繼續購物'
+    el('cancelSale').textContent=guest?'休息換班':'取消結帳'
+    el('endSale').textContent=guest?'休息換班':'關閉收據，繼續購物'
     el('nextGuest').hidden=!guest
     el('cashierPay').hidden=true
     el('change').value=''
@@ -340,7 +339,7 @@ export class CheckoutView {
         return detail
       }))
   }
-  close(){
+  close(next=false){
     const cancelled=this.pos.active
     this.pos.cancel()
     this.dialog.close()
@@ -349,6 +348,7 @@ export class CheckoutView {
     this.awaitingScan=this.scanning=false
     this.hud.sync()
     this.hud.refresh()
-    if(cancelled)this.hud.toast(this.cashier?'已返回購物，顧客商品已退回貨架':'已取消結帳，商品仍在購物車內')
+    if(this.cashier&&!next)this.hud.menu.choose(false,cancelled?'顧客的商品已退回貨架':'')
+    if(cancelled&&!this.cashier)this.hud.toast('已取消結帳，商品仍在購物車內')
   }
 }

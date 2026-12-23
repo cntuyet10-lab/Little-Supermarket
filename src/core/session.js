@@ -1,3 +1,6 @@
+import {Cloud} from '../ui/cloud.js'
+import {Layout} from '../world/layout.js'
+import {Designer} from '../ui/designer.js'
 import {Business} from '../systems/business.js'
 import {snapshot,restore,SaveSlot} from '../systems/save.js'
 import {Welcome} from '../ui/welcome.js'
@@ -8,6 +11,8 @@ import {clearAt} from '../player/trolley.js'
 
 export function session({hud,clock,scene,player,camera,trolley,register,fixtures}){
   const slot=new SaveSlot()
+  const layout=new Layout(fixtures,player.physics)
+  hud.cloud=new Cloud(hud,slot,layout)
   const traffic=new Traffic(scene,player.model,fixtures)
   const business=hud.business=new Business(hud.cart,hud.checkout.pos,clock,msg=>hud.toast(msg))
   hud.office=new Office(hud,business)
@@ -25,53 +30,80 @@ export function session({hud,clock,scene,player,camera,trolley,register,fixtures
   }
   const status=document.getElementById('saveStatus')
   const badge=document.getElementById('queueBadge')
-  const role=document.getElementById('role')
   let active=false,replace=false,timer=0,warning=''
   hud.sync=()=>{
     updateTags()
     traffic.sync(business.s)
     hud.forecast.update()
-    const count=business.waiting.length
     badge.textContent=business.s.jam||business.s.misplaced||business.low.length?'!':''
-    role.lastChild.textContent=count?'收銀 '+count+' 人':'當收銀員'
   }
   hud.save=()=>{
-    if(!active||hud.menu.open)return
+    if(!active)return
     const {x,z}=player.node.position
     const pose=[x,z,trolley.angle,camera.yaw,camera.pitch]
-    const error=slot.write(snapshot({business,look:hud.menu.look,pose}),replace)
+    const error=slot.write(snapshot({business,look:hud.menu.look,pose,layout:layout.current}),replace)
     if(!error)replace=false
     status.textContent=error||'已自動存檔 · 第 '+(business.day+1)+' 天 '+clock.time+' · 本機瀏覽器'
+    if(!error){
+      if(hud.cloud.connected)status.textContent+=' · 正在同步'
+      if(hud.cloud.failure)status.textContent+=' · '+hud.cloud.failure
+      hud.cloud.enqueue(slot.raw)
+    }
     status.classList.toggle('problem',!!error)
     if(error&&warning!==error)hud.toast(error)
     warning=error
     timer=0
   }
-  function enter(data,playing){
+  function locate([x,z,angle,yaw,pitch]){
+    if(!clearAt(x,z,fixtures)||!clearAt(x-.755*Math.sin(angle),z-.755*Math.cos(angle),fixtures)){
+      x=0;z=5.55;angle=-.82;yaw=0;pitch=.295
+    }
+    player.physics.body.setTranslation({x,y:.87,z},true)
+    player.physics.body.setNextKinematicTranslation({x,y:.87,z})
+    player.physics.world.step()
+    player.node.position.set(x,0,z)
+    player.heading=trolley.angle=angle
+    player.speed.set(0,0,0)
+    camera.focus.set(x,1.62,z)
+    camera.yaw=camera.targetYaw=yaw
+    camera.pitch=camera.targetPitch=pitch
+    camera.radius=undefined
+    hud.interaction.target=null
+    hud.interaction.options=[]
+  }
+  hud.designer=new Designer(hud,layout,()=>{
+    traffic.relayout()
+    const {x,z}=player.node.position
+    locate([x,z,trolley.angle,camera.yaw,camera.pitch])
+    hud.sync()
+    hud.refresh()
+    if(!warning)hud.toast('已套用佈局，商品與動線同步更新')
+  })
+  function enter(data,playing,mode){
+    business.mode=mode
     if(data){
       restore(business,data)
-      const [x,z,angle,yaw,pitch]=data.pose
-      if(clearAt(x,z,fixtures)){
-        player.physics.body.setTranslation({x,y:.87,z},true)
-        player.physics.body.setNextKinematicTranslation({x,y:.87,z})
-        player.physics.world.step()
-        player.node.position.set(x,0,z)
-        player.heading=trolley.angle=angle
-        camera.focus.set(x,1.62,z)
-        camera.yaw=camera.targetYaw=yaw
-        camera.pitch=camera.targetPitch=pitch
+      if(data.layout){
+        const issue=layout.apply(data.layout)
+        if(!issue)traffic.relayout()
+        else hud.toast('佈局不適用，已採用預設擺設')
       }
+      locate(data.pose)
       business.discardExpired()
     }
     replace=!playing&&!data
+    if(replace)hud.cloud.stop()
     active=true
+    business.serveQueue()
     hud.sync()
     hud.refresh(true)
-    if(!playing&&!warning)hud.toast(data?'已恢復進度 · M 店務中心':'靠近貨架按 E · R 收銀 · M 店務')
+    if(mode==='cashier')hud.checkout.serve()
+    else if(!playing&&!warning)hud.toast(data?'已恢復進度 · M 店務中心':'靠近貨架按 E · B 佈局 · M 店務')
   }
   hud.menu=new Welcome(hud,player,register.shift.clerk,slot,enter)
-  window.addEventListener('pagehide',()=>hud.save())
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)hud.save()})
+  const saveBeforeLeaving=()=>{if(timer>0&&!hud.menu.open)hud.save()}
+  window.addEventListener('pagehide',saveBeforeLeaving)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveBeforeLeaving()})
   return (elapsed,dt,time)=>{
     timer+=elapsed
     if(business.update()){

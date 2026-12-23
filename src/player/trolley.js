@@ -7,8 +7,11 @@ const radius=.432
 export function clearAt(x,z,fixtures){
   if(Math.abs(x)>9.88-radius||Math.abs(z)>10.68-radius) return false
   if(Math.abs(Math.abs(x)-3.83)<.43+radius&&z>9.8-radius) return false
-  return !fixtures.some(({bounds:b})=>x>b.min.x-radius+.12&&x<b.max.x+radius-.12&&
-    z>b.min.z-radius+.12&&z<b.max.z+radius-.12)
+  return !fixtures.some(({bounds:b,footprint:r})=>{
+    if(!r)return x>b.min.x-radius+.12&&x<b.max.x+radius-.12&&z>b.min.z-radius+.12&&z<b.max.z+radius-.12
+    const dx=x-r.x,dz=z-r.z
+    return Math.abs(dx*r.c-dz*r.s)<r.w/2+radius&&Math.abs(dx*r.s+dz*r.c)<r.d/2+radius
+  })
 }
 
 // Feet, handle and basket share one heading. Sweep the turn first, then

@@ -1,3 +1,4 @@
 * text=auto eol=lf
 *.glb binary
+*.cmd text eol=crlf
 Little-Supermarket.html -text linguist-generated=true

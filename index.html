@@ -2,6 +2,11 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <script>
+    if (location.protocol === 'file:' && /\/index\.html$/i.test(location.pathname)) {
+      location.replace('./Little-Supermarket.html')
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#247e71">
@@ -47,6 +52,11 @@
       <section class="closet">
         <div class="awning" aria-hidden="true"></div>
         <h1 id="dressTitle">打造你的角色</h1>
+        <div id="identity" role="group" aria-label="今天的身分">
+          <button data-mode="shopper" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11.4l2.6-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>購物顧客</button>
+          <button data-mode="cashier" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="8" rx="2"/><path d="M12 11v3M3 14h18v7H3zM9 17.5h6"/></svg>收銀員</button>
+        </div>
+        <div id="identityHint"></div>
         <div id="savedGame" hidden>
           <div id="savedSummary"></div>
           <button id="continueGame" class="primary big">繼續遊戲</button>
@@ -56,6 +66,7 @@
         <div id="looks"></div>
         <button id="backSave" hidden>返回存檔</button>
         <button id="startGame" class="primary big"><span>開始遊戲</span><svg viewBox="0 0 24 24"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg></button>
+        <div class="quickLinks"><button id="cloudStart">雲端存檔</button><button id="breakOffice" hidden>管理店務</button></div>
       </section>
     </div>
   </dialog>
@@ -87,10 +98,47 @@
   </header>
   <nav id="tools" aria-label="遊戲工具">
     <button id="clock" aria-label="時間與天氣"><span id="skyIcon"></span><time></time><span id="skyName"></span></button>
-    <button id="role" title="切換成收銀員 (R)"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>當收銀員</button>
+    <button id="role" title="回到身分選擇 (R)"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>選擇身分</button>
     <button id="manage" title="店務中心 (M)"><svg viewBox="0 0 24 24"><path d="M4 10v10h16V10M2 10l3-6h14l3 6Q20 14 17 10Q14 14 12 10Q9 14 7 10Q4 14 2 10ZM9 20v-5h6v5"/></svg>店務<span id="queueBadge"></span></button>
     <button id="learn" title="學習助理 (L)"><svg viewBox="0 0 24 24"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1zM12 6v14"/></svg>學習助理</button>
   </nav>
+  <dialog id="cloudDialog" aria-labelledby="cloudTitle">
+    <div class="title"><h1 id="cloudTitle">雲端存檔</h1><button class="close" aria-label="關閉雲端存檔">×</button></div>
+    <p id="driveExplain">使用本機 OneDrive 同步資料夾。換電腦時請登入同一個 OneDrive，等檔案同步完成，再讀取進度。</p>
+    <div id="driveMessage" role="status"></div>
+    <div id="nativeDrive">
+      <button id="readDrive" class="big primary">讀取 OneDrive</button>
+      <button id="writeDrive" class="big secondary">儲存並啟用自動同步</button>
+      <button id="disconnect" class="big secondary" hidden>停止自動同步</button>
+    </div>
+    <div id="driveConfirm" hidden>
+      <button class="primary big" id="driveOK">確認</button>
+      <button class="secondary big" id="driveNo">取消</button>
+    </div>
+    <div id="portable">
+      <p>也可將存檔檔案存入自己的雲端硬碟，再從另一台電腦匯入。</p>
+      <div class="buildRow"><button id="backupOut">匯出存檔</button><button id="backupIn">匯入存檔</button></div>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    </div>
+    <small>Little Supermarket Saves / supermarket.json</small>
+  </dialog>
+  <dialog id="designer" aria-labelledby="buildTitle">
+    <div class="title"><h1 id="buildTitle">設計賣場佈局</h1><button class="close" id="buildCancel" aria-label="取消佈局">×</button></div>
+    <div class="planGrid">
+      <div id="floorplan" aria-label="俯視平面圖"><span>入口</span><span>起點</span></div>
+      <section id="buildTools">
+        <div id="legend"><b>貨架</b><b>冰箱</b><b>收銀台</b></div>
+        <select id="fixtureSelect" aria-label="選擇設備"></select>
+        <output id="buildCoords"></output>
+        <div class="buildRow"><button data-arrow="ArrowLeft" aria-label="向左移動">←</button><button data-arrow="ArrowUp" aria-label="向上移動">↑</button><button data-arrow="ArrowDown" aria-label="向下移動">↓</button><button data-arrow="ArrowRight" aria-label="向右移動">→</button></div>
+        <input id="rotation" type="range" min="0" max="359" step="1" aria-label="角度">
+        <div class="buildRow"><button data-turn="-90">左轉 90°</button><button data-turn="90">右轉 90°</button></div>
+        <p id="buildHint" role="status"></p>
+        <div class="buildRow"><button id="buildUndo">復原</button><button id="buildReset">預設佈局</button></div>
+        <button id="buildApply" class="primary big">套用佈局</button>
+      </section>
+    </div>
+  </dialog>
   <dialog id="forecast" aria-labelledby="forecastTitle">
     <div class="title"><h1 id="forecastTitle">時間與天氣</h1><button class="close" aria-label="關閉時間與天氣">×</button></div>
     <p id="dateLine"></p>
@@ -156,11 +204,13 @@
     </section>
     <section id="options">
       <div id="saveStatus" role="status"></div>
+      <button id="cloudSettings" class="big secondary">雲端存檔</button>
+      <button id="buildSettings" class="big secondary">設計賣場佈局</button>
       <button id="changeLook" class="big">變更造型</button>
       <label>音效<input type="checkbox" id="sound" checked></label>
       <label>顯示操作提示<input type="checkbox" id="tips" checked></label>
       <label>鏡頭靈敏度<input type="range" id="sensitivity" min="0.3" max="2" step=".1" value="1"></label>
-      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 當收銀員，按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
+      <p>使用 WASD 移動，拖曳滑鼠轉動視角。走近並面向貨架時可用滾輪或左右方向鍵切換品項，按 E 加入購物車。按 C 可調整件數或清空購物車，到收銀台按 E 結帳。按 R 回到身分選擇，按 B 設計佈局。收銀時按 E 逐件掃描，輸入找零再結帳。成功賺 15 元，每次算錯扣 30 元，最多扣到 0 元。按 L 開啟學習助理，按 M 管理店務。</p>
       <button class="primary big" id="resume">繼續購物</button>
       <details id="sales"><summary>歷次營業紀錄</summary><div id="history"></div></details>
       <details><summary>素材與授權</summary><pre id="licenses"></pre></details>

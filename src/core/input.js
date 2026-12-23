@@ -12,6 +12,7 @@ export function controls(canvas,camera,hud,interaction,pick) {
   window.addEventListener('keyup',e=>keys.delete(e.code))
   window.addEventListener('keydown',e=>{
     if(e.repeat) return
+    if(hud.designer?.open)return
     if(hud.paused){
       if(e.code==='KeyE'&&hud.checkout.open&&!hud.learning?.open)hud.checkout.scanNext()
       if(hud.panel.open&&e.code==='KeyC'&&hud.mode!=='settings') hud.panel.close()
@@ -20,7 +21,8 @@ export function controls(canvas,camera,hud,interaction,pick) {
     if(e.ctrlKey||e.metaKey||e.altKey) return
     if(e.code==='KeyM')hud.office.show()
     else if(e.code==='KeyL')hud.learning.show()
-    else if(e.code==='KeyR') hud.checkout.serve()
+    else if(e.code==='KeyR') hud.menu.choose()
+    else if(e.code==='KeyB')hud.designer.show()
     else if(e.code==='KeyC') hud.open('cart')
     else if(e.code==='Escape') {e.preventDefault();hud.open('settings')}
     else if(e.code==='KeyE') pick()

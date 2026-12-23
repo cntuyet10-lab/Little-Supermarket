@@ -33,6 +33,7 @@ export function initialBusiness(){
 export class Business {
   constructor(cart,pos,clock,notify=()=>{}){
     Object.assign(this,{cart,pos,clock,notify})
+    this.mode='cashier'
     this.s=initialBusiness()
     this.minute=Math.floor(clock.minutes)
     pos.onSale=sale=>this.record(sale)
@@ -240,6 +241,10 @@ export class Business {
     guest.guest=guestAt(g.serial)
     return guest
   }
+  serveQueue(){
+    if(this.mode!=='shopper')return
+    for(const guest of this.waiting)this.pos.assist(this.takeGuest(),'staff',this.clock.date)
+  }
   step(){
     const s=this.s
     s.tick++
@@ -255,7 +260,9 @@ export class Business {
       }else if(g.phase==='walk'){
         g.phase='wait'
         g.at=s.tick+(g.kind==='趕時間'?6:13)+Math.floor(this.satisfaction/25)
-        this.notify(guestAt(g.serial).name+' 到櫃台了，按 R 收銀')
+        if(this.mode==='cashier')this.notify(guestAt(g.serial).name+' 到櫃台了')
+      }else if(g.phase==='wait'&&this.mode==='shopper'){
+        continue
       }else{
         this.release(g)
         s.today.lost++
@@ -273,7 +280,9 @@ export class Business {
       for(const p of this.low)if(this.capacity(p)>0)items[p.id]=Math.min(this.capacity(p),3)
       if(Object.keys(items).length)this.notify('理貨員 · '+this.order(items))
     }
-    if(!this.waiting.length||this.pos.active)return
+    if(!this.waiting.length)return
+    if(this.mode==='shopper')return this.serveQueue()
+    if(this.pos.active)return
     const clerk=this.working('clerk')&&s.tick%2===0
     if(clerk||(s.assets.kiosk&&!s.jam&&s.tick%3===0)){
       if(!clerk&&++s.autoCount%4===0){

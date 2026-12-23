@@ -1,7 +1,7 @@
 import {products,setPrice} from './products.js'
 import {methods,quote} from './checkout.js'
 import {goods,initialBusiness,rates} from './business.js'
-import {dyes,hairNames,genders,outfits} from '../player/appearance.js'
+import {dyes,hairNames,genders,outfits} from '../player/styles.js'
 
 export const saveKey='little-supermarket.slot.v1'
 const backupKey=saveKey+'.previous'
@@ -25,6 +25,10 @@ function validReceipt(s){
 
 export function validate(data){
   const {look,cart,stock,clock,book,sales,pose}=data
+  if(data.layout!==undefined)check(Array.isArray(data.layout)&&data.layout.length===14&&data.layout.every(row=>
+    Array.isArray(row)&&row.length===3&&row.every(Number.isFinite)&&Math.abs(row[0])<=10&&Math.abs(row[1])<=11&&Math.abs(row[2])<=360))
+  if(data.savedAt!==undefined)check(int(data.savedAt,8640000000000000))
+  check(data.mode===undefined||['shopper','cashier'].includes(data.mode))
   check(data.v===1&&int(data.balance)&&int(data.deductions)&&typeof data.revision==='string')
   for(const [key,choices] of Object.entries({gender:genders,hair:hairNames,dye:dyes,outfit:outfits}))
     check(int(look[key],choices.length-1))
@@ -74,11 +78,11 @@ export function validate(data){
   return data
 }
 
-export function snapshot({business,look,pose}){
+export function snapshot({business,look,pose,layout}){
   const {cart,pos,clock,s}=business
   return {
-    v:1,revision:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
-    look:{...look},pose,clock:{start:clock.start.getTime(),minutes:clock.minutes,mode:clock.mode},
+    v:1,savedAt:Date.now(),mode:business.mode,revision:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
+    look:{...look},pose,layout,clock:{start:clock.start.getTime(),minutes:clock.minutes,mode:clock.mode},
     balance:cart.balance,cart:Object.fromEntries([...cart.items].map(([p,q])=>[p.id,q])),
     stock:cart.stock.snapshot(pos.pendingGuest),prices:Object.fromEntries(goods.map(p=>[p.id,p.price])),
     sales:pos.receipts,deductions:pos.deductions,book:s

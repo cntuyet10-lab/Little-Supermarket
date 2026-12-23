@@ -79,9 +79,9 @@ export function buildStore(scene,physics,sky=flat(0xb2eaff)) {
     const across=Math.abs(Math.sin(angle))>.5
     const w=across?depth:width,d=across?width:depth
     const bounds=new T.Box3(new T.Vector3(x-w/2-.12,0,z-d/2-.12),new T.Vector3(x+w/2+.12,height+.14,z+d/2+.12))
-    physics.obstacle(x,z,w,d)
+    const collider=physics.obstacle(x,z,w,d)
     const slots=node.userData.slots=[]
-    fixtures.push({node,width,depth,sections,bounds,oneSided,slots})
+    fixtures.push({node,collider,width,depth,sections,bounds,oneSided,slots})
     return node
   }
   installFixtures({decor,fixture})
@@ -89,6 +89,15 @@ export function buildStore(scene,physics,sky=flat(0xb2eaff)) {
     physics.obstacle(10.11*s,0,.3,22)
     physics.obstacle(0,10.93*s,20,.38)
     physics.obstacle(3.83*s,10.23,.86,.86)
+  }
+  // Signs and shelf-top plants use their original world pose as local offsets.
+  scene.updateMatrixWorld(true)
+  for(const child of [...decor.children]){
+    const nearest=fixtures.filter(f=>f.slots.length).sort((a,b)=>{
+      const distance=f=>Math.hypot(child.position.x-f.node.position.x,child.position.z-f.node.position.z)
+      return distance(a)-distance(b)
+    })[0]
+    nearest.node.attach(child)
   }
   batch(decor)
   fixtures.forEach(({node})=>batch(node))

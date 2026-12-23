@@ -92,8 +92,16 @@ export class Welcome {
     el('turnLeft').onclick=()=>this.turn-=Math.PI/2
     el('turnRight').onclick=()=>this.turn+=Math.PI/2
     dialog.oncancel=e=>e.preventDefault()
-    const {saved,warning}=slot
-    const hasSave=!!saved||!!slot.raw
+    let {saved,warning}=slot
+    let mode=saved?.mode??'shopper'
+    const selectMode=value=>{
+      mode=value
+      for(const b of el('identity').children)b.setAttribute('aria-pressed',String(b.dataset.mode===value))
+      el('identityHint').textContent=value==='shopper'?'自由逛賣場，店員會為其他顧客結帳':'直接到收銀台，掃描商品、計算找零'
+    }
+    for(const b of el('identity').children)b.onclick=()=>selectMode(b.dataset.mode)
+    selectMode(mode)
+    let hasSave=!!saved||!!slot.raw
     let playing=false
     const selectLook=look=>{
       this.look={...look}
@@ -120,16 +128,27 @@ export class Welcome {
     const enter=data=>{
       actors.forEach(a=>a.apply(this.look))
       dialog.close()
-      onStart(data,playing)
+      const alreadyPlaying=playing
       playing=true
+      onStart(data,alreadyPlaying,mode)
       hud.chime()
     }
-    el('changeLook').onclick=()=>{
+    this.choose=(customize=false,message='')=>{
+      hud.onPause()
       hud.panel.close()
+      selectMode(hud.business.mode)
+      if(message)el('identityHint').textContent=message
       this.turn=Math.PI-.19
       edit()
+      el('dressTitle').textContent=customize?'打造你的角色':'今天想做什麼？'
+      parent.hidden=!customize
+      el('breakOffice').hidden=customize
+      el('cloudStart').hidden=false
       this.show()
     }
+    el('changeLook').onclick=()=>this.choose(true)
+    el('role').onclick=()=>this.choose()
+    el('breakOffice').onclick=()=>hud.office.show(true)
     el('saveWarning').hidden=!warning
     el('saveWarning').textContent=warning??''
     el('newGame').onclick=()=>{selectLook(defaultLook);edit()}

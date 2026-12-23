@@ -84,7 +84,7 @@ export async function start(canvas) {
     const dt=Math.max(.001,Math.min(elapsed,.09))
     last=now
     if(hud.menu.open)return hud.menu.render(renderer,dt,now)
-    if(hud.office.open||hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
+    if(hud.designer.open||hud.cloud?.open||hud.office.open||hud.panel.open||hud.learning.open||hud.forecast.open||document.hidden)return
     time+=dt
     clock.advance(elapsed)
     tick(elapsed,dt,time)

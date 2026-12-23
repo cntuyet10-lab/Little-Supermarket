@@ -1,3 +1,4 @@
+import {Layout} from '../src/world/layout.js'
 import {aisles} from '../src/world/traffic.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -231,8 +232,37 @@ test('all NPC picking routes connect entrance to product and register via free a
     assert.ok(path.length&&path.at(-1).distanceTo(target)<.56,slot.product.id)
     assert.ok(route(target,counter).at(-1).distanceTo(counter)<.26)
     for(let i=1;i<path.length;i++){
-      assert.equal(path[i].distanceTo(path[i-1]),.5)
+      assert.equal(path[i].distanceTo(path[i-1]),.25)
       assert.ok(clearAt(path[i].x,path[i].z,fixtures))
     }
   }
+})
+test('layout moves store, refrigerated stock, shopping constraints and Rapier together',async()=>{
+  const physics=await Physics.create()
+  const objects=withCanvas(()=>buildStore(new Scene(),physics))
+  const layout=new Layout(objects,physics)
+  assert.equal(layout.check(layout.defaults),'')
+  const edit=structuredClone(layout.defaults)
+  const [produce,,,,cold,till]=layout.objects
+  const local=produce.slots[0].local.clone()
+  edit[0]=[-3.11,4.91,-75]
+  edit[4]=[-9.2,-3.97,-90]
+  edit[5]=[-6.57,.42,90]
+  assert.equal(layout.apply(edit),'')
+  assert.ok(produce.node.localToWorld(local).distanceTo(produce.slots[0].center)<.001)
+  assert.ok(Math.abs(cold.collider.translation().x+9.2)<.001)
+  assert.ok(Math.abs(till.collider.rotation().y+Math.SQRT1_2)<.001)
+  assert.ok(!clearAt(-6.57,1.91,objects))
+  assert.ok(clearAt(-5.2,.42,objects))
+  const invalid=structuredClone(edit)
+  invalid[0]=edit[1]
+  assert.ok(layout.apply(invalid))
+  assert.deepEqual(layout.current,edit)
+  invalid[0]=[0,9,0]
+  assert.ok(layout.check(invalid))
+  invalid[0]=[-10,4,0]
+  assert.ok(layout.check(invalid))
+  assert.equal(layout.apply(layout.defaults),'')
+  assert.ok(clearAt(-6.57,1.91,objects))
+  physics.world.free()
 })

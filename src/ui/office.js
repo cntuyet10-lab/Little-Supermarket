@@ -48,8 +48,8 @@ export class Office {
     this.dialog.querySelector('nav').append(...this.tabs)
   }
   get open(){return this.dialog.open}
-  show(){
-    if(this.hud.paused)return
+  show(onBreak=false){
+    if(this.hud.paused&&!onBreak)return
     this.hud.onPause()
     this.confirm=false
     this.draft={}
@@ -99,12 +99,12 @@ export class Office {
     c.append(row('清潔度 '+s.clean+'%','環境整潔可以增加顧客耐心',
       action('清掃',()=>{s.clean=100;this.commit('賣場煥然一新')},s.clean===100)))
     c.append(node('h3','賣場顧客'))
-    if(!s.people.length)c.append(node('p','顧客陸續抵達。也可以按 R 直接接待一位。'))
+    if(b.mode==='shopper')c.append(node('p','店員自動服務其他顧客，你只需要結自己的帳。'))
     for(const g of s.people){
       const phase={pick:'挑選中',walk:'前往櫃台',wait:'排隊中，還能等 '+(g.at-s.tick)+' 分鐘'}[g.phase]
       c.append(row(guestAt(g.serial).name+' · '+g.kind,products[g.id].name+' × '+g.qty+' · '+phase))
     }
-    c.append(action('前往收銀台',()=>{this.dialog.close();this.hud.checkout.serve()}))
+    if(!this.hud.menu.open)c.append(action('設計賣場佈局',()=>{this.dialog.close();this.hud.designer.show()}))
   }
   inventory(b,s){
     const c=this.content
